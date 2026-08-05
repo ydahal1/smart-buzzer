@@ -1,0 +1,98 @@
+"use client";
+import { useState, useEffect } from "react";
+import { Drawer, Radio, Space, Button, Typography, Divider } from "antd";
+import { SoundOutlined } from "@ant-design/icons";
+import {
+  getSoundType,
+  loadBuzzSoundCatalog,
+  setSoundType,
+  playBuzzSound,
+  type BuzzSoundDefinition,
+  type SoundType,
+} from "@/lib/buzz-sound";
+
+const { Title } = Typography;
+
+export default function SoundSettings() {
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState<SoundType>("wrong-answer-buzzer");
+  const [sounds, setSounds] = useState<BuzzSoundDefinition[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void loadBuzzSoundCatalog()
+      .then((catalog) => {
+        if (!active) return;
+        setSounds(catalog);
+        setCurrent(getSoundType());
+      })
+      .catch(() => {
+        if (active) setSounds([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleChange = (val: SoundType) => {
+    setSoundType(val);
+    setCurrent(val);
+  };
+
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        title="Settings"
+        className="w-7 h-7 flex items-center justify-center text-slate-200 hover:text-white transition-colors rounded"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
+          <path d="M12 15.5A3.5 3.5 0 018.5 12 3.5 3.5 0 0112 8.5a3.5 3.5 0 013.5 3.5 3.5 3.5 0 01-3.5 3.5m7.43-2.92c.04-.34.07-.69.07-1.08s-.03-.74-.07-1.08l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.58-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 10.92c-.04.34-.07.67-.07 1.08s.03.74.07 1.08L2.46 14.71c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.58 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.63z" />
+        </svg>
+      </button>
+
+      <Drawer
+        title="Settings"
+        placement="right"
+        size="default"
+        onClose={() => setOpen(false)}
+        open={open}
+      >
+        <Title level={5} style={{ marginBottom: 4 }}>
+          Buzz Sound
+        </Title>
+        <Divider style={{ marginTop: 8, marginBottom: 16 }} />
+        <Radio.Group
+          value={current}
+          onChange={(e) => handleChange(e.target.value as SoundType)}
+        >
+          <Space orientation="vertical" style={{ width: "100%" }}>
+            {[...sounds, { id: "none", label: "Silent", file: "" }].map((opt) => (
+              <div
+                key={opt.id}
+                className="group"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Radio value={opt.id}>{opt.label}</Radio>
+                {opt.id !== "none" && (
+                  <Button
+                    size="small"
+                    type="text"
+                    icon={<SoundOutlined />}
+                    onClick={() => playBuzzSound(opt.id)}
+                    style={{ opacity: 0, transition: "opacity 0.15s" }}
+                    className="preview-btn"
+                  />
+                )}
+              </div>
+            ))}
+          </Space>
+        </Radio.Group>
+      </Drawer>
+    </>
+  );
+}

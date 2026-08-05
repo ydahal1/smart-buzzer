@@ -1,0 +1,27 @@
+[
+  {
+    "id": "wrong-answer-buzzer",
+    "label": "Wrong Answer Buzzer",
+    "file": "/buzzersounds/wrong-answer-buzzer.mp3"
+  },
+  {
+    "id": "sharp-wrong-answer-buzzer",
+    "label": "Sharp Wrong Answer Buzzer",
+    "file": "/buzzersounds/sharp-wrong-answer-buzzer.mp3"
+  },
+  {
+    "id": "long-error-beep",
+    "label": "Long Error Beep",
+    "file": "/buzzersounds/long-error-beep.mp3"
+  },
+  {
+    "id": "metallic-nail-drop-ding",
+    "label": "Metallic Ding",
+    "file": "/buzzersounds/metallic-nail-drop-ding.mp3"
+  },
+  {
+    "id": "four-note-phone-ringtone",
+    "label": "Four-Note Phone Ringtone",
+    "file": "/buzzersounds/four-note-phone-ringtone.mp3"
+  }
+]

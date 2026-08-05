@@ -1,0 +1,15 @@
+{
+  "name": "smart-buzzer",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20 <24"
+  },
+  "scripts": {
+    "dev:dashboard": "npm --prefix buzzer-dashboard run dev",
+    "dev:flasher": "npm --prefix esp-flasher run dev",
+    "lint": "npm --prefix buzzer-dashboard run lint && npm --prefix esp-flasher run lint",
+    "test": "npm --prefix buzzer-dashboard test -- --run && npm --prefix esp-flasher test",
+    "build": "npm --prefix buzzer-dashboard run build && npm --prefix esp-flasher run build"
+  }
+}

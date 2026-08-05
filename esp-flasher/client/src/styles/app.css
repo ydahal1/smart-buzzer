@@ -1,0 +1,67 @@
+:root { color-scheme: dark; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #07111f; }
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle at 18% -10%, rgba(57,208,183,.13), transparent 31%), radial-gradient(circle at 83% 8%, rgba(79,140,255,.10), transparent 28%), linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px); background-size: auto, auto, 32px 32px, 32px 32px; }
+.app-shell { min-height: 100vh; background: transparent !important; }
+.topbar { height: 72px; display: flex; align-items: center; padding: 0 5vw; border-bottom: 1px solid rgba(255,255,255,.08); background: rgba(7,17,31,.78); backdrop-filter: blur(18px); position: relative; z-index: 2; }
+.brand-link { display: flex; align-items: center; text-decoration: none; flex-shrink: 0; }
+.brand-mark { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: #07111f; font-size: 19px; background: linear-gradient(135deg,#52e3c8,#48a8ff); box-shadow: 0 0 24px rgba(57,208,183,.22); }
+.brand-copy { display: flex; flex-direction: column; margin-left: 12px; letter-spacing: .08em; }
+.brand-copy strong { font-size: 14px; color: #f5fbff; }
+.brand-copy span { font-size: 9px; color: #6e849d; margin-top: 2px; letter-spacing: .18em; }
+.secure-label { margin-left: auto; color: #71879f; font-size: 12px; }
+.secure-label .anticon { color: #39d0b7; }
+.main-nav { display: flex; height: 100%; align-items: center; gap: 4px; margin-left: 54px; }
+.main-nav a { height: 100%; padding: 0 15px; display: flex; align-items: center; gap: 8px; color: #71879f; text-decoration: none; font-size: 13px; border-bottom: 2px solid transparent; transition: color .18s, border-color .18s, background .18s; }
+.main-nav a:hover { color: #d9e7f3; background: rgba(255,255,255,.025); }
+.main-nav a.active { color: #52e3c8; border-bottom-color: #39d0b7; }
+.dashboard { width: min(1160px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 40px; position: relative; }
+.page-heading { display: flex; align-items: flex-end; justify-content: space-between; margin: 2px 0 24px; }
+.page-heading h2 { margin: 0 0 5px; color: #f3f8fc; }
+.page-heading p { margin: 0; color: #7f94aa; }
+.browser-alert { margin-bottom: 22px; }
+.home-device-grid { min-height: calc(100svh - 156px); display: flex; align-items: center; justify-content: center; }
+.home-device-grid > .ant-row { width: 100%; }
+.device-card { min-height: 245px; overflow: hidden; position: relative; border: 1px solid rgba(255,255,255,.08) !important; background: linear-gradient(145deg, rgba(18,33,49,.95), rgba(11,23,38,.94)) !important; box-shadow: 0 18px 60px rgba(0,0,0,.22); }
+.device-card::after { content: ""; position: absolute; width: 240px; height: 240px; right: -100px; top: -110px; border-radius: 50%; background: rgba(57,208,183,.055); }
+.pod-card::after { background: rgba(128,90,255,.07); }
+.device-card .ant-card-body { padding: 28px; position: relative; z-index: 1; }
+.device-card-top, .flash-status-heading, .section-heading { display: flex; align-items: center; justify-content: space-between; }
+.device-icon { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; font-size: 25px; }
+.device-icon.hub { color: #53e2cb; background: rgba(57,208,183,.12); border: 1px solid rgba(57,208,183,.2); }
+.device-icon.pod { background: rgba(139,105,255,.12); border: 1px solid rgba(139,105,255,.2); }
+.pod-ring { width: 24px; height: 24px; border: 5px solid #9d82ff; border-radius: 50%; box-shadow: 0 0 16px rgba(157,130,255,.45); }
+.device-card-top h3 { margin: 0; font-size: 22px; }
+.device-card-description { min-height: 112px; margin: 24px 0 20px !important; color: var(--muted) !important; line-height: 1.55; }
+.device-card .ant-btn { width: 100%; }
+.pod-card .ant-btn { border-color: rgba(157,130,255,.42); color: #beaaff; background: rgba(157,130,255,.07); }
+.registry-card { border: 1px solid rgba(255,255,255,.08) !important; background: rgba(13,27,43,.88) !important; }
+.registry-card .ant-card-body { padding: 0; }
+.section-heading { padding: 24px 26px 20px; }
+.section-heading h4 { margin: 0 0 3px; }
+.registry-card .ant-table { background: transparent; }
+.registry-card .ant-table-wrapper { overflow-x: auto; }
+.registry-card .ant-table-thead > tr > th { font-size: 10px; letter-spacing: .12em; color: #6f859c; }
+.history-card { margin-top: 0; }
+.mono { font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; }
+footer { text-align: center; padding: 34px 0 4px; font-size: 12px; }
+.flash-status-panel { padding: 17px 18px 11px; margin-top: 8px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); }
+.port-guidance { margin: 6px 0 12px; }
+.flash-status-heading { margin-bottom: 10px; }
+.status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #557087; }
+.status-dot.active { background: #39d0b7; box-shadow: 0 0 0 5px rgba(57,208,183,.11); animation: pulse 1.4s infinite; }
+.success-icon { color: #39d0b7; }
+.usb-note { margin: 16px 2px 0 !important; font-size: 12px; }
+.flash-log { max-height: 120px; overflow: auto; padding: 12px; color: #7990a8; background: #060d17; border-radius: 8px; font-size: 10px; white-space: pre-wrap; }
+@keyframes pulse { 50% { opacity: .55; } }
+@media (max-width: 700px) {
+  .topbar { height: auto; min-height: 72px; padding: 12px 20px 0; flex-wrap: wrap; }
+  .secure-label { display: none; }
+  .main-nav { order: 3; width: 100%; height: 48px; margin: 8px 0 0; overflow-x: auto; }
+  .main-nav a { white-space: nowrap; padding: 0 12px; }
+  .main-nav a:first-child { padding-left: 0; }
+  .dashboard { width: min(100% - 24px, 1160px); padding-top: 28px; }
+  .home-device-grid { min-height: auto; padding: 26px 0; }
+  .device-card { min-height: 235px; }
+  .section-heading { padding: 20px; }
+}

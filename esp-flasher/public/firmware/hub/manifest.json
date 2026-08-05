@@ -1,0 +1,11 @@
+{
+  "name": "Smart Buzzer HUB",
+  "version": "1.0.3",
+  "chipFamily": "ESP32",
+  "parts": [
+    { "path": "/firmware/hub/bootloader.bin", "offset": 4096 },
+    { "path": "/firmware/hub/partitions.bin", "offset": 32768 },
+    { "path": "/firmware/hub/boot_app0.bin", "offset": 57344 },
+    { "path": "/firmware/hub/firmware.bin", "offset": 65536 }
+  ]
+}

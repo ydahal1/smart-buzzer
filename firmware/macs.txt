@@ -1,3 +1,0 @@
-8C:94:DF:61:65:14 master
-8C:94:DF:60:D9:B8 buzzer1
-

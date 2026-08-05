@@ -1,0 +1,11 @@
+{
+  "name": "Smart Buzzer POD",
+  "version": "1.0.5",
+  "chipFamily": "ESP32",
+  "parts": [
+    { "path": "/firmware/pod/bootloader.bin", "offset": 4096 },
+    { "path": "/firmware/pod/partitions.bin", "offset": 32768 },
+    { "path": "/firmware/pod/boot_app0.bin", "offset": 57344 },
+    { "path": "/firmware/pod/firmware.bin", "offset": 65536 }
+  ]
+}
