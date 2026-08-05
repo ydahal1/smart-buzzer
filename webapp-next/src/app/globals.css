@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@keyframes popIn {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+body {
+  font-family: inherit;
+}
+
+/* Show preview button only on row hover */
+.group:hover .preview-btn {
+  opacity: 1 !important;
+}
