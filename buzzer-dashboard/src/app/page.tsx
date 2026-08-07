@@ -4,7 +4,7 @@ import WinnerDisplay from "@/components/WinnerDisplay";
 import PodList from "@/components/PodList";
 
 export default function Dashboard() {
-  const { winner, pods, hubBattery, serialStatus, reset, renamePod } =
+  const { winner, pods, serialStatus, reset, renamePod } =
     useSmartBuzzer();
 
   return (
@@ -16,7 +16,6 @@ export default function Dashboard() {
             pods={pods}
             winnerId={winner?.id}
             serialConnected={serialStatus === "connected"}
-            hubBattery={hubBattery}
             onRename={renamePod}
             onReset={reset}
           />

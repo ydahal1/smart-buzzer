@@ -1,6 +1,10 @@
 "use client";
 import { useEffect, useState, useCallback, useRef } from "react";
-import { playBuzzSound, preloadBuzzSounds } from "@/lib/buzz-sound";
+import {
+  playBuzzSound,
+  playResetSound,
+  preloadBuzzSounds,
+} from "@/lib/buzz-sound";
 
 export interface PodState {
   id: number | string;
@@ -67,6 +71,7 @@ export function useSmartBuzzer(): SmartBuzzerHook {
           break;
         case "reset":
           setWinner(null);
+          playResetSound();
           break;
         case "heartbeat":
           updatePod(data.id as string | number, {

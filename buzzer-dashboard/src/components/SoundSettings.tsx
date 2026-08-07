@@ -4,9 +4,13 @@ import { Drawer, Radio, Space, Button, Typography, Divider } from "antd";
 import { SoundOutlined } from "@ant-design/icons";
 import {
   getSoundType,
+  getResetSoundType,
   loadBuzzSoundCatalog,
+  loadResetSoundCatalog,
   setSoundType,
+  setResetSoundType,
   playBuzzSound,
+  playResetSound,
   type BuzzSoundDefinition,
   type SoundType,
 } from "@/lib/buzz-sound";
@@ -16,18 +20,27 @@ const { Title } = Typography;
 export default function SoundSettings() {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState<SoundType>("wrong-answer-buzzer");
+  const [currentReset, setCurrentReset] = useState<SoundType>(
+    "four-note-phone-ringtone",
+  );
   const [sounds, setSounds] = useState<BuzzSoundDefinition[]>([]);
+  const [resetSounds, setResetSounds] = useState<BuzzSoundDefinition[]>([]);
 
   useEffect(() => {
     let active = true;
-    void loadBuzzSoundCatalog()
-      .then((catalog) => {
+    void Promise.all([loadBuzzSoundCatalog(), loadResetSoundCatalog()])
+      .then(([catalog, resetCatalog]) => {
         if (!active) return;
         setSounds(catalog);
+        setResetSounds(resetCatalog);
         setCurrent(getSoundType());
+        setCurrentReset(getResetSoundType());
       })
       .catch(() => {
-        if (active) setSounds([]);
+        if (active) {
+          setSounds([]);
+          setResetSounds([]);
+        }
       });
     return () => {
       active = false;
@@ -37,6 +50,11 @@ export default function SoundSettings() {
   const handleChange = (val: SoundType) => {
     setSoundType(val);
     setCurrent(val);
+  };
+
+  const handleResetChange = (val: SoundType) => {
+    setResetSoundType(val);
+    setCurrentReset(val);
   };
 
   return (
@@ -84,6 +102,44 @@ export default function SoundSettings() {
                     type="text"
                     icon={<SoundOutlined />}
                     onClick={() => playBuzzSound(opt.id)}
+                    style={{ opacity: 0, transition: "opacity 0.15s" }}
+                    className="preview-btn"
+                  />
+                )}
+              </div>
+            ))}
+          </Space>
+        </Radio.Group>
+
+        <Title level={5} style={{ marginTop: 28, marginBottom: 4 }}>
+          Reset Sound
+        </Title>
+        <Divider style={{ marginTop: 8, marginBottom: 16 }} />
+        <Radio.Group
+          value={currentReset}
+          onChange={(e) => handleResetChange(e.target.value as SoundType)}
+        >
+          <Space orientation="vertical" style={{ width: "100%" }}>
+            {[
+              ...resetSounds,
+              { id: "none", label: "Silent", file: "" },
+            ].map((opt) => (
+              <div
+                key={opt.id}
+                className="group"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Radio value={opt.id}>{opt.label}</Radio>
+                {opt.id !== "none" && (
+                  <Button
+                    size="small"
+                    type="text"
+                    icon={<SoundOutlined />}
+                    onClick={() => playResetSound(opt.id)}
                     style={{ opacity: 0, transition: "opacity 0.15s" }}
                     className="preview-btn"
                   />

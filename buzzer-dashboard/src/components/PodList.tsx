@@ -1,9 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
-import type { PodState, BatteryInfo } from "@/hooks/useSmartBuzzer";
-import BatteryBar from "./BatteryBar";
+import type { PodState } from "@/hooks/useSmartBuzzer";
 import SoundSettings from "./SoundSettings";
-import SystemVolume from "./SystemVolume";
 import { Switch } from "antd";
 import { setBuzzSoundEnabled } from "@/lib/buzz-sound";
 
@@ -135,7 +133,6 @@ interface Props {
   pods: Record<string, PodState>;
   winnerId: string | number | null | undefined;
   serialConnected: boolean;
-  hubBattery: BatteryInfo | null;
   onRename: (id: string | number, name: string) => Promise<string | null>;
   onReset: () => void;
 }
@@ -144,7 +141,6 @@ export default function PodList({
   pods,
   winnerId,
   serialConnected,
-  hubBattery,
   onRename,
   onReset,
 }: Props) {
@@ -163,19 +159,6 @@ export default function PodList({
     <div className="flex flex-col h-full">
       {/* panel header */}
       <div className="px-4 py-4 border-b border-[#2b2f45] shrink-0">
-        <div className="text-sm text-slate-200">
-          {hubBattery && hubBattery.pct >= 0 ? (
-            <div className="flex items-center gap-2">
-              <BatteryBar
-                pct={hubBattery.pct}
-                charging={hubBattery.charging}
-                small
-              />
-              <span>{hubBattery.pct}%</span>
-            </div>
-          ) : null}
-        </div>
-
         <p className="text-sm font-semibold text-slate-100">
           Pods ({active.length} Connected)
         </p>
@@ -236,21 +219,21 @@ export default function PodList({
           <span>Enable sound</span>
           <Switch
             checked={soundEnabled}
+            checkedChildren="On"
+            unCheckedChildren="Off"
             aria-label="Enable sound"
             onChange={async (checked) => {
               const enabled = await setBuzzSoundEnabled(checked);
               setSoundEnabled(enabled);
             }}
-            style={{ backgroundColor: soundEnabled ? "#22c55e" : "#ef4444" }}
+            style={{ backgroundColor: soundEnabled ? "#64748b" : "#3f3f46" }}
           />
         </div>
-
-        <SystemVolume />
 
         <div className="flex items-center gap-2 border-t border-[#2b2f45] pt-3">
           <button
             onClick={onReset}
-            className="flex-1 py-2 font-bold tracking-widest uppercase text-sm bg-transparent text-red-500 border border-red-500 rounded-lg hover:text-red-400 hover:border-red-400 active:scale-95 transition-all duration-200"
+            className="flex-1 py-2 font-bold tracking-widest uppercase text-sm bg-transparent text-slate-300 border border-slate-500 rounded-lg hover:text-white hover:border-slate-300 hover:bg-slate-700/30 active:scale-95 transition-all duration-200"
           >
             Reset
           </button>

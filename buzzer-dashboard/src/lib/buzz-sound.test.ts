@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-import { getSoundType, setSoundType, type SoundType } from "./buzz-sound";
+import {
+  getResetSoundType,
+  getSoundType,
+  setResetSoundType,
+  setSoundType,
+  type SoundType,
+} from "./buzz-sound";
 
 describe("buzz-sound preferences", () => {
   beforeEach(() => localStorage.clear());
@@ -15,7 +21,6 @@ describe("buzz-sound preferences", () => {
       "sharp-wrong-answer-buzzer",
       "long-error-beep",
       "metallic-nail-drop-ding",
-      "four-note-phone-ringtone",
       "none",
     ];
     for (const t of types) {
@@ -32,5 +37,14 @@ describe("buzz-sound preferences", () => {
   it("migrates the old generated sounds to the default MP3", () => {
     localStorage.setItem("buzzSoundType", "game-show");
     expect(getSoundType()).toBe("wrong-answer-buzzer");
+  });
+
+  it("defaults reset sound to the four-note ringtone", () => {
+    expect(getResetSoundType()).toBe("four-note-phone-ringtone");
+  });
+
+  it("persists reset sound selection", () => {
+    setResetSoundType("none");
+    expect(getResetSoundType()).toBe("none");
   });
 });

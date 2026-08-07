@@ -2,8 +2,8 @@
 #include <WiFi.h>
 #include <esp_now.h>
 #include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
+#include <hd44780.h>
+#include <hd44780ioClass/hd44780_I2Cexp.h>
 #include <Preferences.h>
 #include <esp_task_wdt.h>
 #include "soc/soc.h"
@@ -16,9 +16,20 @@
 
 #define BUTTON_PIN   4
 #define LED_PIN      5
-#define SCREEN_WIDTH 128
-#define SCREEN_HEIGHT 32
-#define OLED_RESET   -1
+#define LCD_COLUMNS  20
+#define LCD_ROWS     4
+#define LCD_INNER_COLUMNS (LCD_COLUMNS - 2)
+
+enum BorderCharacter : uint8_t {
+  BORDER_TOP_LEFT = 0,
+  BORDER_TOP,
+  BORDER_TOP_RIGHT,
+  BORDER_LEFT,
+  BORDER_RIGHT,
+  BORDER_BOTTOM_LEFT,
+  BORDER_BOTTOM,
+  BORDER_BOTTOM_RIGHT
+};
 
 // ── Battery / power config ────────────────────────────────────
 // Connect battery+ → 100kΩ → BATTERY_ADC_PIN → 100kΩ → GND
@@ -37,7 +48,17 @@
 // each pod's actual parent HUB into Preferences after installing firmware.
 uint8_t hubMAC[] = {0x8C, 0x94, 0xDF, 0x61, 0x65, 0x14};
 
-Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+hd44780_I2Cexp lcd;
+bool lcdAvailable = false;
+
+uint8_t borderTopLeft[8]     = {0x1F, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10};
+uint8_t borderTop[8]         = {0x1F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+uint8_t borderTopRight[8]    = {0x1F, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01};
+uint8_t borderLeft[8]        = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10};
+uint8_t borderRight[8]       = {0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01};
+uint8_t borderBottomLeft[8]  = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F};
+uint8_t borderBottom[8]      = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1F};
+uint8_t borderBottomRight[8] = {0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x1F};
 esp_now_peer_info_t peerInfo;
 Preferences prefs;
 
@@ -91,29 +112,46 @@ bool isCharging() {
   return digitalRead(USB_DETECT_PIN) == HIGH;
 }
 
-void showName() {
-  display.clearDisplay();
-  display.setTextSize(2);
-  display.setTextColor(SSD1306_WHITE);
-  display.setTextWrap(false);
-
-  int16_t x1, y1;
-  uint16_t textWidth, textHeight;
-  display.getTextBounds(playerName, 0, 0, &x1, &y1, &textWidth, &textHeight);
-
-  // Keep older, longer saved names inside the frame. Current names are
-  // limited to 10 characters and render at the normal 2x size.
-  if (textWidth > SCREEN_WIDTH - 8) {
-    display.setTextSize(1);
-    display.getTextBounds(playerName, 0, 0, &x1, &y1, &textWidth, &textHeight);
+void drawBorder() {
+  if (!lcdAvailable) return;
+  lcd.setCursor(0, 0);
+  lcd.write(BORDER_TOP_LEFT);
+  for (uint8_t column = 1; column < LCD_COLUMNS - 1; column++) lcd.write(BORDER_TOP);
+  lcd.write(BORDER_TOP_RIGHT);
+  for (uint8_t row = 1; row < LCD_ROWS - 1; row++) {
+    lcd.setCursor(0, row);
+    lcd.write(BORDER_LEFT);
+    lcd.print("                  ");
+    lcd.write(BORDER_RIGHT);
   }
+  lcd.setCursor(0, LCD_ROWS - 1);
+  lcd.write(BORDER_BOTTOM_LEFT);
+  for (uint8_t column = 1; column < LCD_COLUMNS - 1; column++) lcd.write(BORDER_BOTTOM);
+  lcd.write(BORDER_BOTTOM_RIGHT);
+}
 
-  int16_t cursorX = (SCREEN_WIDTH - textWidth) / 2 - x1;
-  int16_t cursorY = (SCREEN_HEIGHT - textHeight) / 2 - y1;
-  display.drawRect(1, 1, SCREEN_WIDTH - 2, SCREEN_HEIGHT - 2, SSD1306_WHITE);
-  display.setCursor(cursorX, cursorY);
-  display.print(playerName);
-  display.display();
+void printCenteredInside(uint8_t row, const String &text) {
+  if (!lcdAvailable || row == 0 || row >= LCD_ROWS - 1) return;
+  String visible = text.substring(0, LCD_INNER_COLUMNS);
+  uint8_t padding = (LCD_INNER_COLUMNS - visible.length()) / 2;
+  lcd.setCursor(1, row);
+  lcd.print("                  ");
+  lcd.setCursor(1 + padding, row);
+  lcd.print(visible);
+}
+
+void showName() {
+  if (!lcdAvailable) return;
+  String label = playerName[0] != '\0' ? String(playerName) : String(podMac);
+  lcd.clear();
+  drawBorder();
+  if (label.length() <= LCD_INNER_COLUMNS) {
+    printCenteredInside(1, label);
+    printCenteredInside(2, "");
+  } else {
+    printCenteredInside(1, label.substring(0, LCD_INNER_COLUMNS));
+    printCenteredInside(2, label.substring(LCD_INNER_COLUMNS, LCD_INNER_COLUMNS * 2));
+  }
 }
 
 void sendHeartbeat() {
@@ -196,7 +234,7 @@ void setup() {
     prefs.putString("mac", podMac);
     prefs.remove("name");
   }
-  String savedName = prefs.getString("name", "POD-" + String(podMac).substring(12));
+  String savedName = prefs.getString("name", "");
   savedName.toCharArray(playerName, sizeof(playerName));
   String savedParent = prefs.getString("parent", "");
   if (!savedParent.isEmpty()) parseMacAddress(savedParent, hubMAC);
@@ -205,8 +243,21 @@ void setup() {
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW);
 
-  if (display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+  if (lcd.begin(LCD_COLUMNS, LCD_ROWS) == 0) {
+    lcdAvailable = true;
+    lcd.backlight();
+    lcd.createChar(BORDER_TOP_LEFT, borderTopLeft);
+    lcd.createChar(BORDER_TOP, borderTop);
+    lcd.createChar(BORDER_TOP_RIGHT, borderTopRight);
+    lcd.createChar(BORDER_LEFT, borderLeft);
+    lcd.createChar(BORDER_RIGHT, borderRight);
+    lcd.createChar(BORDER_BOTTOM_LEFT, borderBottomLeft);
+    lcd.createChar(BORDER_BOTTOM, borderBottom);
+    lcd.createChar(BORDER_BOTTOM_RIGHT, borderBottomRight);
     showName();
+    Serial.println("{\"event\":\"lcd_ready\"}");
+  } else {
+    Serial.println("{\"event\":\"lcd_not_found\"}");
   }
 
   WiFi.mode(WIFI_STA);

@@ -7,12 +7,18 @@ export interface BuzzSoundDefinition {
 }
 
 const STORAGE_KEY = "buzzSoundType";
+const RESET_STORAGE_KEY = "resetSoundType";
 const DEFAULT_SOUND = "wrong-answer-buzzer";
+const DEFAULT_RESET_SOUND = "four-note-phone-ringtone";
 const LEGACY_SOUNDS = new Set(["buzzer", "game-show", "ding", "beep"]);
 
 let audioContext: AudioContext | null = null;
 let buzzSoundEnabled = false;
 let catalogPromise: Promise<BuzzSoundDefinition[]> | null = null;
+let resetCatalogPromise: Promise<BuzzSoundDefinition[]> | null = null;
+let lastResetSoundAt = 0;
+let selectedResetSound: SoundType | null = null;
+const activeResetSources = new Set<AudioBufferSourceNode>();
 const soundFiles = new Map<string, string>();
 const soundBuffers = new Map<string, AudioBuffer>();
 const loadingBuffers = new Map<string, Promise<AudioBuffer | null>>();
@@ -34,6 +40,25 @@ export function setSoundType(type: SoundType) {
   if (type !== "none") void loadBuzzSound(type);
 }
 
+export function getResetSoundType(): SoundType {
+  if (selectedResetSound !== null) return selectedResetSound;
+  if (typeof window === "undefined") return DEFAULT_RESET_SOUND;
+  selectedResetSound =
+    localStorage.getItem(RESET_STORAGE_KEY) || DEFAULT_RESET_SOUND;
+  return selectedResetSound;
+}
+
+export function setResetSoundType(type: SoundType) {
+  selectedResetSound = type;
+  localStorage.setItem(RESET_STORAGE_KEY, type);
+  if (type === "none") {
+    activeResetSources.forEach((source) => source.stop());
+    activeResetSources.clear();
+    return;
+  }
+  void loadResetSoundCatalog().then(() => loadBuzzSound(type));
+}
+
 export function loadBuzzSoundCatalog(): Promise<BuzzSoundDefinition[]> {
   if (typeof window === "undefined") return Promise.resolve([]);
   catalogPromise ??= fetch("/buzzersounds/sounds.json", { cache: "no-store" })
@@ -46,6 +71,20 @@ export function loadBuzzSoundCatalog(): Promise<BuzzSoundDefinition[]> {
       return sounds;
     });
   return catalogPromise;
+}
+
+export function loadResetSoundCatalog(): Promise<BuzzSoundDefinition[]> {
+  if (typeof window === "undefined") return Promise.resolve([]);
+  resetCatalogPromise ??= fetch("/resetsounds/sounds.json", { cache: "no-store" })
+    .then((response) => {
+      if (!response.ok) throw new Error("Unable to load reset sound catalog");
+      return response.json() as Promise<BuzzSoundDefinition[]>;
+    })
+    .then((sounds) => {
+      sounds.forEach((sound) => soundFiles.set(sound.id, sound.file));
+      return sounds;
+    });
+  return resetCatalogPromise;
 }
 
 async function loadBuzzSound(id: string): Promise<AudioBuffer | null> {
@@ -75,7 +114,11 @@ async function loadBuzzSound(id: string): Promise<AudioBuffer | null> {
 }
 
 export async function preloadBuzzSounds(): Promise<void> {
-  const sounds = await loadBuzzSoundCatalog().catch(() => []);
+  const [buzzSounds, resetSounds] = await Promise.all([
+    loadBuzzSoundCatalog().catch(() => []),
+    loadResetSoundCatalog().catch(() => []),
+  ]);
+  const sounds = [...buzzSounds, ...resetSounds];
   await Promise.all(sounds.map((sound) => loadBuzzSound(sound.id)));
 }
 
@@ -112,4 +155,30 @@ export function playBuzzSound(type?: SoundType) {
     source.connect(ctx.destination);
     source.start();
   });
+}
+
+export function playResetSound(type?: SoundType) {
+  if (!buzzSoundEnabled) return;
+
+  const selected = type ?? getResetSoundType();
+  if (selected === "none") return;
+
+  // A reset requested by the dashboard is broadcast immediately and then
+  // echoed by the HUB over serial. Treat those as one reset sound.
+  const now = Date.now();
+  if (now - lastResetSoundAt < 750) return;
+  lastResetSoundAt = now;
+
+  void loadResetSoundCatalog()
+    .then(() => loadBuzzSound(selected))
+    .then((buffer) => {
+      const ctx = getAudioContext();
+      if (!buffer || !ctx || !buzzSoundEnabled) return;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      activeResetSources.add(source);
+      source.addEventListener("ended", () => activeResetSources.delete(source));
+      source.start();
+    });
 }
