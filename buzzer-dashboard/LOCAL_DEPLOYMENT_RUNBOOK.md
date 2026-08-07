@@ -133,19 +133,21 @@ npm run pm2:save
 
 ### Windows
 
-Run:
+For an optimized production build that starts the server and opens the dashboard
+in Edge when the current user logs in, run:
 
 ```powershell
-npm run pm2:startup
-npm run pm2:save
+npm run startup:install
 ```
 
-If startup is not created on your environment, use Task Scheduler:
+This creates a shortcut in the current user's Windows Startup folder. Runtime
+logs are written to `.startup-logs/`.
 
-- Trigger: At startup
-- Action: Start program
-- Program/script: pm2
-- Arguments: resurrect
+To remove automatic startup:
+
+```powershell
+npm run startup:uninstall
+```
 
 ## 7) Access the app
 

@@ -1,5 +1,6 @@
 import { createServer } from "http";
 import { parse } from "url";
+import { loadEnvConfig } from "@next/env";
 import next from "next";
 import { WebSocketServer } from "ws";
 import { SerialPort } from "serialport";
@@ -16,6 +17,8 @@ import {
 } from "@/lib/hub";
 
 const dev = process.env.NODE_ENV !== "production";
+loadEnvConfig(process.cwd(), dev);
+
 const hostname = "localhost";
 const port = parseInt(process.env.PORT || "8000");
 const SERIAL = process.env.SERIAL_PORT || "/dev/cu.usbserial-0001";
