@@ -143,6 +143,20 @@ npm run startup:install
 This creates a shortcut in the current user's Windows Startup folder. Runtime
 logs are written to `.startup-logs/`.
 
+To also give the current user a desktop icon they can double-click if the app
+is closed or killed, run:
+
+```powershell
+npm run desktop:install
+```
+
+The shortcut starts the server when necessary and opens the dashboard. It is
+also safe to use while the server is already running. To remove the icon:
+
+```powershell
+npm run desktop:uninstall
+```
+
 To remove automatic startup:
 
 ```powershell

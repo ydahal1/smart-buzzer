@@ -6,6 +6,7 @@ $logDirectory = Join-Path $projectDirectory ".startup-logs"
 $edgeProfile = Join-Path $env:LOCALAPPDATA "SmartBuzzer\EdgeProfile"
 $stdoutLog = Join-Path $logDirectory "server.log"
 $stderrLog = Join-Path $logDirectory "server-error.log"
+$pidFile = Join-Path $logDirectory "dashboard.pid"
 
 New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
 
@@ -25,7 +26,8 @@ function Test-DashboardPort {
 
 if (-not (Test-DashboardPort)) {
   $npm = (Get-Command npm.cmd -ErrorAction Stop).Source
-  Start-Process `
+
+  $null = Start-Process `
     -FilePath $npm `
     -ArgumentList @("run", "start") `
     -WorkingDirectory $projectDirectory `
@@ -41,6 +43,13 @@ for ($attempt = 0; $attempt -lt 60; $attempt++) {
     break
   }
   Start-Sleep -Seconds 1
+}
+
+if ($ready) {
+  $listenerPid = (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty OwningProcess)
+  if ($listenerPid) {
+    Set-Content -LiteralPath $pidFile -Value $listenerPid -NoNewline
+  }
 }
 
 if (-not $ready) {

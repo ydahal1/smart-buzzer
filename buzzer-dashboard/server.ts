@@ -15,6 +15,7 @@ import {
   loadNames,
   saveNames,
 } from "@/lib/hub";
+import { isFatalStartupError, shouldRetrySerialError } from "@/lib/startup";
 
 const dev = process.env.NODE_ENV !== "production";
 loadEnvConfig(process.cwd(), dev);
@@ -79,6 +80,9 @@ app.prepare().then(() => {
   httpServer.listen(port, () =>
     console.log(`🚀 Smart Buzzer → http://${hostname}:${port}`),
   );
+}).catch((err: NodeJS.ErrnoException) => {
+  console.error("Failed to initialize app:", err.message);
+  process.exit(1);
 });
 
 function connectSerial() {
@@ -96,7 +100,7 @@ function connectSerial() {
     serial.write("SCAN\n");
   });
 
-  serial.on("error", (err: Error) => {
+  serial.on("error", (err: NodeJS.ErrnoException) => {
     console.error(`❌ Serial error: ${err.message}`);
     getState().serialConnected = false;
     const friendly = err.message.includes("No such file")
