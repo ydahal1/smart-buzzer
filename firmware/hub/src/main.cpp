@@ -2,25 +2,14 @@
 #include <WiFi.h>
 #include <esp_now.h>
 #include <Wire.h>
-#include <hd44780.h>
-#include <hd44780ioClass/hd44780_I2Cexp.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
 
 #define RESET_BTN_PIN 15   // External reset button: wire between GPIO 15 and GND
 
-#define LCD_COLUMNS 20
-#define LCD_ROWS     4
-#define LCD_INNER_COLUMNS (LCD_COLUMNS - 2)
-
-enum BorderCharacter : uint8_t {
-  BORDER_TOP_LEFT = 0,
-  BORDER_TOP,
-  BORDER_TOP_RIGHT,
-  BORDER_LEFT,
-  BORDER_RIGHT,
-  BORDER_BOTTOM_LEFT,
-  BORDER_BOTTOM,
-  BORDER_BOTTOM_RIGHT
-};
+#define SCREEN_WIDTH  128
+#define SCREEN_HEIGHT 32
+#define OLED_RESET    -1
 
 // ── Battery / power config ────────────────────────────────────
 // The HUB is normally USB-powered (needed for serial).
@@ -33,17 +22,8 @@ enum BorderCharacter : uint8_t {
 #define BATTERY_REPORT_MS  30000UL
 // ─────────────────────────────────────────────────────────────
 
-hd44780_I2Cexp lcd;
-bool lcdAvailable = false;
-
-uint8_t borderTopLeft[8]     = {0x1F, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10};
-uint8_t borderTop[8]         = {0x1F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-uint8_t borderTopRight[8]    = {0x1F, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01};
-uint8_t borderLeft[8]        = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10};
-uint8_t borderRight[8]       = {0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01};
-uint8_t borderBottomLeft[8]  = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F};
-uint8_t borderBottom[8]      = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1F};
-uint8_t borderBottomRight[8] = {0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x1F};
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+bool displayAvailable = false;
 
 uint8_t broadcastMAC[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 esp_now_peer_info_t broadcastPeer;
@@ -110,63 +90,46 @@ void onDataReceived(const uint8_t *mac, const uint8_t *data, int len) {
   }
 }
 
-void drawBorder() {
-  if (!lcdAvailable) return;
-  lcd.setCursor(0, 0);
-  lcd.write(BORDER_TOP_LEFT);
-  for (uint8_t column = 1; column < LCD_COLUMNS - 1; column++) lcd.write(BORDER_TOP);
-  lcd.write(BORDER_TOP_RIGHT);
-  for (uint8_t row = 1; row < LCD_ROWS - 1; row++) {
-    lcd.setCursor(0, row);
-    lcd.write(BORDER_LEFT);
-    lcd.print("                  ");
-    lcd.write(BORDER_RIGHT);
-  }
-  lcd.setCursor(0, LCD_ROWS - 1);
-  lcd.write(BORDER_BOTTOM_LEFT);
-  for (uint8_t column = 1; column < LCD_COLUMNS - 1; column++) lcd.write(BORDER_BOTTOM);
-  lcd.write(BORDER_BOTTOM_RIGHT);
-}
-
-void printCenteredInside(uint8_t row, const String &text) {
-  if (!lcdAvailable || row == 0 || row >= LCD_ROWS - 1) return;
-  String visible = text.substring(0, LCD_INNER_COLUMNS);
-  uint8_t padding = (LCD_INNER_COLUMNS - visible.length()) / 2;
-  lcd.setCursor(1, row);
-  lcd.print("                  ");
-  lcd.setCursor(1 + padding, row);
-  lcd.print(visible);
-}
-
 void drawWaitingDots() {
-  if (!lcdAvailable) return;
-  String dots = "   ";
-  for (uint8_t i = 0; i <= activeWaitingDot; i++) dots.setCharAt(i, '.');
-  printCenteredInside(1, dots);
-  printCenteredInside(2, "");
+  if (!displayAvailable) return;
+  display.clearDisplay();
+  display.drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, SSD1306_WHITE);
+  const int16_t centerX = SCREEN_WIDTH / 2;
+  const int16_t centerY = SCREEN_HEIGHT / 2;
+  const int16_t spacing = 18;
+  for (uint8_t i = 0; i < 3; i++) {
+    int16_t x = centerX + ((int16_t)i - 1) * spacing;
+    if (i <= activeWaitingDot) display.fillCircle(x, centerY, 3, SSD1306_WHITE);
+    else display.drawCircle(x, centerY, 3, SSD1306_WHITE);
+  }
+  display.display();
 }
 
 void lcdReady() {
-  if (!lcdAvailable) return;
+  if (!displayAvailable) return;
   activeWaitingDot = 0;
   lastWaitingAnimation = millis();
-  lcd.clear();
-  drawBorder();
   drawWaitingDots();
 }
 
 void lcdWinner(const char *name) {
-  if (!lcdAvailable) return;
-  String playerName(name);
-  lcd.clear();
-  drawBorder();
-  if (playerName.length() <= LCD_INNER_COLUMNS) {
-    printCenteredInside(1, playerName);
-    printCenteredInside(2, "");
-  } else {
-    printCenteredInside(1, playerName.substring(0, LCD_INNER_COLUMNS));
-    printCenteredInside(2, playerName.substring(LCD_INNER_COLUMNS, LCD_INNER_COLUMNS * 2));
+  if (!displayAvailable) return;
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextWrap(false);
+  int16_t x1, y1;
+  uint16_t textWidth, textHeight;
+  display.getTextBounds(name, 0, 0, &x1, &y1, &textWidth, &textHeight);
+  if (textWidth > SCREEN_WIDTH - 8) {
+    display.setTextSize(1);
+    display.getTextBounds(name, 0, 0, &x1, &y1, &textWidth, &textHeight);
   }
+  display.drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, SSD1306_WHITE);
+  display.setCursor((SCREEN_WIDTH - textWidth) / 2 - x1,
+                    (SCREEN_HEIGHT - textHeight) / 2 - y1);
+  display.print(name);
+  display.display();
 }
 
 void sendReset() {
@@ -187,21 +150,12 @@ void setup() {
     mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   pinMode(RESET_BTN_PIN, INPUT_PULLUP);
 
-  if (lcd.begin(LCD_COLUMNS, LCD_ROWS) == 0) {
-    lcdAvailable = true;
-    lcd.backlight();
-    lcd.createChar(BORDER_TOP_LEFT, borderTopLeft);
-    lcd.createChar(BORDER_TOP, borderTop);
-    lcd.createChar(BORDER_TOP_RIGHT, borderTopRight);
-    lcd.createChar(BORDER_LEFT, borderLeft);
-    lcd.createChar(BORDER_RIGHT, borderRight);
-    lcd.createChar(BORDER_BOTTOM_LEFT, borderBottomLeft);
-    lcd.createChar(BORDER_BOTTOM, borderBottom);
-    lcd.createChar(BORDER_BOTTOM_RIGHT, borderBottomRight);
+  if (display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    displayAvailable = true;
     lcdReady();
-    Serial.println("{\"event\":\"lcd_ready\"}");
+    Serial.println("{\"event\":\"oled_ready\"}");
   } else {
-    Serial.println("{\"event\":\"lcd_not_found\"}");
+    Serial.println("{\"event\":\"oled_not_found\"}");
   }
 
   WiFi.mode(WIFI_STA);
@@ -249,7 +203,7 @@ void loop() {
     snprintf(acceptedMsg, sizeof(acceptedMsg), "ACCEPTED:%s", winnerMac);
     esp_now_send(broadcastMAC, (uint8_t *)acceptedMsg, strlen(acceptedMsg) + 1);
 
-    // Extract name from JSON and show on the 20x4 LCD
+    // Extract name from JSON and show on the OLED
     String payload = String(buzzPayload);
     int nameIdx = payload.indexOf("\"name\":\"");
     if (nameIdx >= 0) {

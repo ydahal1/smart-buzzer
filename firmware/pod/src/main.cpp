@@ -2,8 +2,8 @@
 #include <WiFi.h>
 #include <esp_now.h>
 #include <Wire.h>
-#include <hd44780.h>
-#include <hd44780ioClass/hd44780_I2Cexp.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
 #include <Preferences.h>
 #include <esp_task_wdt.h>
 #include "soc/soc.h"
@@ -16,20 +16,9 @@
 
 #define BUTTON_PIN   4
 #define LED_PIN      5
-#define LCD_COLUMNS  20
-#define LCD_ROWS     4
-#define LCD_INNER_COLUMNS (LCD_COLUMNS - 2)
-
-enum BorderCharacter : uint8_t {
-  BORDER_TOP_LEFT = 0,
-  BORDER_TOP,
-  BORDER_TOP_RIGHT,
-  BORDER_LEFT,
-  BORDER_RIGHT,
-  BORDER_BOTTOM_LEFT,
-  BORDER_BOTTOM,
-  BORDER_BOTTOM_RIGHT
-};
+#define SCREEN_WIDTH  128
+#define SCREEN_HEIGHT 32
+#define OLED_RESET    -1
 
 // ── Battery / power config ────────────────────────────────────
 // Connect battery+ → 100kΩ → BATTERY_ADC_PIN → 100kΩ → GND
@@ -48,17 +37,8 @@ enum BorderCharacter : uint8_t {
 // each pod's actual parent HUB into Preferences after installing firmware.
 uint8_t hubMAC[] = {0x8C, 0x94, 0xDF, 0x61, 0x65, 0x14};
 
-hd44780_I2Cexp lcd;
-bool lcdAvailable = false;
-
-uint8_t borderTopLeft[8]     = {0x1F, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10};
-uint8_t borderTop[8]         = {0x1F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-uint8_t borderTopRight[8]    = {0x1F, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01};
-uint8_t borderLeft[8]        = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10};
-uint8_t borderRight[8]       = {0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01};
-uint8_t borderBottomLeft[8]  = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F};
-uint8_t borderBottom[8]      = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1F};
-uint8_t borderBottomRight[8] = {0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x1F};
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+bool displayAvailable = false;
 esp_now_peer_info_t peerInfo;
 Preferences prefs;
 
@@ -112,46 +92,25 @@ bool isCharging() {
   return digitalRead(USB_DETECT_PIN) == HIGH;
 }
 
-void drawBorder() {
-  if (!lcdAvailable) return;
-  lcd.setCursor(0, 0);
-  lcd.write(BORDER_TOP_LEFT);
-  for (uint8_t column = 1; column < LCD_COLUMNS - 1; column++) lcd.write(BORDER_TOP);
-  lcd.write(BORDER_TOP_RIGHT);
-  for (uint8_t row = 1; row < LCD_ROWS - 1; row++) {
-    lcd.setCursor(0, row);
-    lcd.write(BORDER_LEFT);
-    lcd.print("                  ");
-    lcd.write(BORDER_RIGHT);
-  }
-  lcd.setCursor(0, LCD_ROWS - 1);
-  lcd.write(BORDER_BOTTOM_LEFT);
-  for (uint8_t column = 1; column < LCD_COLUMNS - 1; column++) lcd.write(BORDER_BOTTOM);
-  lcd.write(BORDER_BOTTOM_RIGHT);
-}
-
-void printCenteredInside(uint8_t row, const String &text) {
-  if (!lcdAvailable || row == 0 || row >= LCD_ROWS - 1) return;
-  String visible = text.substring(0, LCD_INNER_COLUMNS);
-  uint8_t padding = (LCD_INNER_COLUMNS - visible.length()) / 2;
-  lcd.setCursor(1, row);
-  lcd.print("                  ");
-  lcd.setCursor(1 + padding, row);
-  lcd.print(visible);
-}
-
 void showName() {
-  if (!lcdAvailable) return;
+  if (!displayAvailable) return;
   String label = playerName[0] != '\0' ? String(playerName) : String(podMac);
-  lcd.clear();
-  drawBorder();
-  if (label.length() <= LCD_INNER_COLUMNS) {
-    printCenteredInside(1, label);
-    printCenteredInside(2, "");
-  } else {
-    printCenteredInside(1, label.substring(0, LCD_INNER_COLUMNS));
-    printCenteredInside(2, label.substring(LCD_INNER_COLUMNS, LCD_INNER_COLUMNS * 2));
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextWrap(false);
+  int16_t x1, y1;
+  uint16_t textWidth, textHeight;
+  display.getTextBounds(label, 0, 0, &x1, &y1, &textWidth, &textHeight);
+  if (textWidth > SCREEN_WIDTH - 8) {
+    display.setTextSize(1);
+    display.getTextBounds(label, 0, 0, &x1, &y1, &textWidth, &textHeight);
   }
+  display.drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, SSD1306_WHITE);
+  display.setCursor((SCREEN_WIDTH - textWidth) / 2 - x1,
+                    (SCREEN_HEIGHT - textHeight) / 2 - y1);
+  display.print(label);
+  display.display();
 }
 
 void sendHeartbeat() {
@@ -243,21 +202,12 @@ void setup() {
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW);
 
-  if (lcd.begin(LCD_COLUMNS, LCD_ROWS) == 0) {
-    lcdAvailable = true;
-    lcd.backlight();
-    lcd.createChar(BORDER_TOP_LEFT, borderTopLeft);
-    lcd.createChar(BORDER_TOP, borderTop);
-    lcd.createChar(BORDER_TOP_RIGHT, borderTopRight);
-    lcd.createChar(BORDER_LEFT, borderLeft);
-    lcd.createChar(BORDER_RIGHT, borderRight);
-    lcd.createChar(BORDER_BOTTOM_LEFT, borderBottomLeft);
-    lcd.createChar(BORDER_BOTTOM, borderBottom);
-    lcd.createChar(BORDER_BOTTOM_RIGHT, borderBottomRight);
+  if (display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    displayAvailable = true;
     showName();
-    Serial.println("{\"event\":\"lcd_ready\"}");
+    Serial.println("{\"event\":\"oled_ready\"}");
   } else {
-    Serial.println("{\"event\":\"lcd_not_found\"}");
+    Serial.println("{\"event\":\"oled_not_found\"}");
   }
 
   WiFi.mode(WIFI_STA);

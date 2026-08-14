@@ -19,16 +19,16 @@ Use the same colors on every HUB and POD to make assembly and troubleshooting ea
 
 ## POD wiring
 
-### 20x4 I2C LCD
+### Small SSD1306 I2C OLED
 
-| LCD terminal | ESP32 POD pin | Wire color |
+| OLED terminal | ESP32 POD pin | Wire color |
 |---|---|---|
-| `VCC` | `VIN` (5V) | Red |
+| `VCC` | `3V3` (3.3V) | Red |
 | `GND` | `GND` | Black |
 | `SDA` | `D21` / GPIO 21 | Blue |
 | `SCL` | `D22` / GPIO 22 | Yellow |
 
-Do not connect the LCD's `VCC` terminal to the ESP32's `3V3` pin. The LCD is powered from `VIN` while the ESP32 is USB-powered.
+Power the small OLED from the ESP32's `3V3` pin.
 
 ### Four-terminal illuminated buzz button
 
@@ -52,16 +52,16 @@ Only connect the LED directly to `D5` if the button contains a suitable resistor
 
 ## HUB wiring
 
-### 20x4 I2C LCD
+### Small SSD1306 I2C OLED
 
-| LCD terminal | ESP32 HUB pin | Wire color |
+| OLED terminal | ESP32 HUB pin | Wire color |
 |---|---|---|
-| `VCC` | `VIN` (5V) | Red |
+| `VCC` | `3V3` (3.3V) | Red |
 | `GND` | `GND` | Black |
 | `SDA` | `D21` / GPIO 21 | Blue |
 | `SCL` | `D22` / GPIO 22 | Yellow |
 
-Do not connect the LCD's `VCC` terminal to the ESP32's `3V3` pin. The LCD is powered from `VIN` while the ESP32 is USB-powered.
+Power the small OLED from the ESP32's `3V3` pin.
 
 ### Two-terminal reset lever
 
@@ -79,10 +79,10 @@ The two lever terminals have no polarity and can be swapped. No external resisto
 ### POD
 
 ```text
-LCD VCC  -> ESP32 VIN   (red)
-LCD GND  -> ESP32 GND   (black)
-LCD SDA  -> ESP32 D21   (blue)
-LCD SCL  -> ESP32 D22   (yellow)
+OLED VCC -> ESP32 3V3   (red)
+OLED GND -> ESP32 GND   (black)
+OLED SDA -> ESP32 D21   (blue)
+OLED SCL -> ESP32 D22   (yellow)
 Button switch terminal 1 -> ESP32 D4  (green)
 Button switch terminal 2 -> ESP32 GND (black)
 Button LED +             -> ESP32 D5  (orange)
@@ -92,17 +92,16 @@ Button LED -             -> ESP32 GND (black)
 ### HUB
 
 ```text
-LCD VCC  -> ESP32 VIN   (red)
-LCD GND  -> ESP32 GND   (black)
-LCD SDA  -> ESP32 D21   (blue)
-LCD SCL  -> ESP32 D22   (yellow)
+OLED VCC -> ESP32 3V3   (red)
+OLED GND -> ESP32 GND   (black)
+OLED SDA -> ESP32 D21   (blue)
+OLED SCL -> ESP32 D22   (yellow)
 Reset lever terminal 1 -> ESP32 D15 (green)
 Reset lever terminal 2 -> ESP32 GND (black)
 ```
 
-## Troubleshooting the LCD
+## Troubleshooting the OLED
 
-- Backlight on with solid boxes: the LCD has power but has not initialized. Verify `SDA`, `SCL`, and the installed firmware.
-- Backlight on with no visible characters: slowly adjust the contrast screw on the I2C backpack.
-- No backlight: verify `VCC -> VIN` and `GND -> GND`.
+- Blank OLED: verify `VCC -> 3V3`, `GND -> GND`, `SDA -> D21`, and `SCL -> D22`.
+- Confirm the OLED uses the firmware's default I2C address, `0x3C`.
 - Disconnect the buzzer dashboard and all serial monitors before using the browser-based firmware flasher.
