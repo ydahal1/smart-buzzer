@@ -1,7 +1,8 @@
 $ErrorActionPreference = "Stop"
 
 $projectDirectory = Split-Path -Parent $PSScriptRoot
-$dashboardUrl = "http://localhost:8000"
+$dashboardPort = if ($env:PORT) { [int]$env:PORT } else { 80 }
+$dashboardUrl = "http://localhost:$dashboardPort"
 $logDirectory = Join-Path $projectDirectory ".startup-logs"
 $edgeProfile = Join-Path $env:LOCALAPPDATA "SmartBuzzer\EdgeProfile"
 $stdoutLog = Join-Path $logDirectory "server.log"
@@ -13,7 +14,7 @@ New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
 function Test-DashboardPort {
   $client = [System.Net.Sockets.TcpClient]::new()
   try {
-    $connect = $client.BeginConnect("127.0.0.1", 8000, $null, $null)
+    $connect = $client.BeginConnect("127.0.0.1", $dashboardPort, $null, $null)
     return $connect.AsyncWaitHandle.WaitOne(250) -and $client.Connected
   }
   catch {
@@ -46,7 +47,7 @@ for ($attempt = 0; $attempt -lt 60; $attempt++) {
 }
 
 if ($ready) {
-  $listenerPid = (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty OwningProcess)
+  $listenerPid = (Get-NetTCPConnection -LocalPort $dashboardPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty OwningProcess)
   if ($listenerPid) {
     Set-Content -LiteralPath $pidFile -Value $listenerPid -NoNewline
   }

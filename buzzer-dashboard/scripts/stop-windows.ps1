@@ -3,6 +3,7 @@ $ErrorActionPreference = "Stop"
 $projectDirectory = Split-Path -Parent $PSScriptRoot
 $logDirectory = Join-Path $projectDirectory ".startup-logs"
 $pidFile = Join-Path $logDirectory "dashboard.pid"
+$dashboardPort = if ($env:PORT) { [int]$env:PORT } else { 80 }
 
 $targetPids = @()
 
@@ -13,7 +14,7 @@ if (Test-Path -LiteralPath $pidFile) {
   }
 }
 
-$listenerPid = Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue |
+$listenerPid = Get-NetTCPConnection -LocalPort $dashboardPort -State Listen -ErrorAction SilentlyContinue |
   Select-Object -First 1 -ExpandProperty OwningProcess
 if ($listenerPid) {
   $targetPids += [int]$listenerPid
@@ -22,7 +23,7 @@ if ($listenerPid) {
 $targetPids = $targetPids | Sort-Object -Unique
 
 if (-not $targetPids) {
-  Write-Host "No dashboard process is listening on port 8000."
+  Write-Host "No dashboard process is listening on port $dashboardPort."
   exit 0
 }
 

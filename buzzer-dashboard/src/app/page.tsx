@@ -16,7 +16,7 @@ export default function Dashboard() {
         placement="left"
         open={leftDrawerOpen}
         onClose={() => setLeftDrawerOpen(false)}
-        width={320}
+        size="large"
         closable
         title="Connected Pods"
         styles={{
