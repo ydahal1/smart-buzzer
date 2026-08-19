@@ -2,9 +2,10 @@ $ErrorActionPreference = "Stop"
 
 $projectDirectory = Split-Path -Parent $PSScriptRoot
 $dashboardPort = if ($env:PORT) { [int]$env:PORT } else { 80 }
-$dashboardUrl = "http://localhost:$dashboardPort"
+$hostUrl = "http://localhost:$dashboardPort/host"
+$jumbotronUrl = "http://localhost:$dashboardPort/jumbotron"
 $logDirectory = Join-Path $projectDirectory ".startup-logs"
-$edgeProfile = Join-Path $env:LOCALAPPDATA "SmartBuzzer\EdgeProfile"
+$edgeProfileRoot = Join-Path $env:LOCALAPPDATA "SmartBuzzer"
 $stdoutLog = Join-Path $logDirectory "server.log"
 $stderrLog = Join-Path $logDirectory "server-error.log"
 $pidFile = Join-Path $logDirectory "dashboard.pid"
@@ -65,12 +66,37 @@ $edgeCandidates = @(
 $edge = $edgeCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 
 if ($edge) {
-  Start-Process -FilePath $edge -ArgumentList @(
-    "--app=$dashboardUrl",
-    "--start-maximized",
-    "--no-first-run",
-    "--user-data-dir=$edgeProfile"
-  )
+  Add-Type -AssemblyName System.Windows.Forms
+
+  $screens = [System.Windows.Forms.Screen]::AllScreens
+  $primaryScreen = $screens | Where-Object { $_.Primary } | Select-Object -First 1
+  $secondaryScreen = $screens | Where-Object { -not $_.Primary } | Select-Object -First 1
+
+  function Open-DashboardWindow {
+    param(
+      [string]$Url,
+      [System.Windows.Forms.Screen]$Screen,
+      [string]$ProfileName
+    )
+
+    $bounds = $Screen.WorkingArea
+    $profile = Join-Path $edgeProfileRoot $ProfileName
+
+    Start-Process -FilePath $edge -ArgumentList @(
+      "--app=$Url",
+      "--window-position=$($bounds.X),$($bounds.Y)",
+      "--window-size=$($bounds.Width),$($bounds.Height)",
+      "--start-maximized",
+      "--no-first-run",
+      "--user-data-dir=$profile"
+    )
+  }
+
+  Open-DashboardWindow -Url $hostUrl -Screen $primaryScreen -ProfileName "HostProfile"
+
+  if ($secondaryScreen) {
+    Open-DashboardWindow -Url $jumbotronUrl -Screen $secondaryScreen -ProfileName "JumbotronProfile"
+  }
 } else {
-  Start-Process $dashboardUrl
+  Start-Process $hostUrl
 }
