@@ -1,14 +1,16 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Drawer, Radio, Space, Button, Typography, Divider } from "antd";
+import { Drawer, Radio, Space, Button, Typography, Divider, Select } from "antd";
 import { SoundOutlined } from "@ant-design/icons";
 import {
   getSoundType,
   getResetSoundType,
+  getSoundButtonType,
   loadBuzzSoundCatalog,
   loadResetSoundCatalog,
   setSoundType,
   setResetSoundType,
+  setSoundButtonType,
   playBuzzSound,
   playResetSound,
   type BuzzSoundDefinition,
@@ -25,6 +27,12 @@ export default function SoundSettings() {
   );
   const [sounds, setSounds] = useState<BuzzSoundDefinition[]>([]);
   const [resetSounds, setResetSounds] = useState<BuzzSoundDefinition[]>([]);
+  const [buttonSounds, setButtonSounds] = useState<SoundType[]>([
+    "wrong-answer-buzzer",
+    "sharp-wrong-answer-buzzer",
+    "long-error-beep",
+    "metallic-nail-drop-ding",
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -35,6 +43,7 @@ export default function SoundSettings() {
         setResetSounds(resetCatalog);
         setCurrent(getSoundType());
         setCurrentReset(getResetSoundType());
+        setButtonSounds([1, 2, 3, 4].map(getSoundButtonType));
       })
       .catch(() => {
         if (active) {
@@ -55,6 +64,13 @@ export default function SoundSettings() {
   const handleResetChange = (val: SoundType) => {
     setResetSoundType(val);
     setCurrentReset(val);
+  };
+
+  const handleButtonSoundChange = (button: number, val: SoundType) => {
+    setSoundButtonType(button, val);
+    setButtonSounds((previous) =>
+      previous.map((sound, index) => (index === button - 1 ? val : sound)),
+    );
   };
 
   return (
@@ -110,6 +126,38 @@ export default function SoundSettings() {
             ))}
           </Space>
         </Radio.Group>
+
+        <Title level={5} style={{ marginTop: 28, marginBottom: 4 }}>
+          Hub Sound Buttons
+        </Title>
+        <Divider style={{ marginTop: 8, marginBottom: 16 }} />
+        <Space orientation="vertical" style={{ width: "100%" }} size="middle">
+          {buttonSounds.map((selected, index) => {
+            const button = index + 1;
+            return (
+              <div key={button} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <strong style={{ width: 24 }}>S{button}</strong>
+                <Select
+                  aria-label={`Sound button S${button}`}
+                  value={selected}
+                  style={{ flex: 1 }}
+                  options={[
+                    ...sounds.map((sound) => ({ value: sound.id, label: sound.label })),
+                    { value: "none", label: "Silent" },
+                  ]}
+                  onChange={(value: SoundType) => handleButtonSoundChange(button, value)}
+                />
+                {selected !== "none" && (
+                  <Button
+                    aria-label={`Preview sound button S${button}`}
+                    icon={<SoundOutlined />}
+                    onClick={() => playBuzzSound(selected)}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </Space>
 
         <Title level={5} style={{ marginTop: 28, marginBottom: 4 }}>
           Reset Sound

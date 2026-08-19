@@ -1,15 +1,11 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <esp_now.h>
-#include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
 
 #define RESET_BTN_PIN 15   // External reset button: wire between GPIO 15 and GND
-
-#define SCREEN_WIDTH  128
-#define SCREEN_HEIGHT 32
-#define OLED_RESET    -1
+#define SOUND_BUTTON_COUNT 4
+const uint8_t SOUND_BUTTON_PINS[SOUND_BUTTON_COUNT] = {25, 26, 27, 33};
+const unsigned long BUTTON_DEBOUNCE_MS = 40UL;
 
 // ── Battery / power config ────────────────────────────────────
 // The HUB is normally USB-powered (needed for serial).
@@ -21,9 +17,6 @@
 // Report HUB power every 30 seconds
 #define BATTERY_REPORT_MS  30000UL
 // ─────────────────────────────────────────────────────────────
-
-Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
-bool displayAvailable = false;
 
 uint8_t broadcastMAC[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 esp_now_peer_info_t broadcastPeer;
@@ -45,8 +38,9 @@ inline bool hbFull()  { return ((hbHead + 1) % HB_QUEUE_SIZE) == hbTail; }
 inline bool hbEmpty() { return hbHead == hbTail; }
 
 unsigned long lastBatteryReport = 0;
-unsigned long lastWaitingAnimation = 0;
-uint8_t activeWaitingDot = 0;
+bool soundButtonReadings[SOUND_BUTTON_COUNT] = {HIGH, HIGH, HIGH, HIGH};
+bool soundButtonStates[SOUND_BUTTON_COUNT] = {HIGH, HIGH, HIGH, HIGH};
+unsigned long soundButtonChangedAt[SOUND_BUTTON_COUNT] = {0, 0, 0, 0};
 
 // ── Battery helpers ───────────────────────────────────────────
 int getHubBatteryPct() {
@@ -90,48 +84,6 @@ void onDataReceived(const uint8_t *mac, const uint8_t *data, int len) {
   }
 }
 
-void drawWaitingDots() {
-  if (!displayAvailable) return;
-  display.clearDisplay();
-  display.drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, SSD1306_WHITE);
-  const int16_t centerX = SCREEN_WIDTH / 2;
-  const int16_t centerY = SCREEN_HEIGHT / 2;
-  const int16_t spacing = 18;
-  for (uint8_t i = 0; i < 3; i++) {
-    int16_t x = centerX + ((int16_t)i - 1) * spacing;
-    if (i <= activeWaitingDot) display.fillCircle(x, centerY, 3, SSD1306_WHITE);
-    else display.drawCircle(x, centerY, 3, SSD1306_WHITE);
-  }
-  display.display();
-}
-
-void lcdReady() {
-  if (!displayAvailable) return;
-  activeWaitingDot = 0;
-  lastWaitingAnimation = millis();
-  drawWaitingDots();
-}
-
-void lcdWinner(const char *name) {
-  if (!displayAvailable) return;
-  display.clearDisplay();
-  display.setTextSize(2);
-  display.setTextColor(SSD1306_WHITE);
-  display.setTextWrap(false);
-  int16_t x1, y1;
-  uint16_t textWidth, textHeight;
-  display.getTextBounds(name, 0, 0, &x1, &y1, &textWidth, &textHeight);
-  if (textWidth > SCREEN_WIDTH - 8) {
-    display.setTextSize(1);
-    display.getTextBounds(name, 0, 0, &x1, &y1, &textWidth, &textHeight);
-  }
-  display.drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, SSD1306_WHITE);
-  display.setCursor((SCREEN_WIDTH - textWidth) / 2 - x1,
-                    (SCREEN_HEIGHT - textHeight) / 2 - y1);
-  display.print(name);
-  display.display();
-}
-
 void sendReset() {
   buzzPrinted = false;
   buzzReceived = false;
@@ -139,7 +91,6 @@ void sendReset() {
   const char *msg = "RESET";
   esp_now_send(broadcastMAC, (uint8_t *)msg, strlen(msg) + 1);
   Serial.println("{\"event\":\"reset\"}");
-  lcdReady();
 }
 
 void setup() {
@@ -149,13 +100,8 @@ void setup() {
   snprintf(hubMac, sizeof(hubMac), "%02X:%02X:%02X:%02X:%02X:%02X",
     mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   pinMode(RESET_BTN_PIN, INPUT_PULLUP);
-
-  if (display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
-    displayAvailable = true;
-    lcdReady();
-    Serial.println("{\"event\":\"oled_ready\"}");
-  } else {
-    Serial.println("{\"event\":\"oled_not_found\"}");
+  for (uint8_t i = 0; i < SOUND_BUTTON_COUNT; i++) {
+    pinMode(SOUND_BUTTON_PINS[i], INPUT_PULLUP);
   }
 
   WiFi.mode(WIFI_STA);
@@ -179,13 +125,6 @@ void setup() {
 void loop() {
   unsigned long now = millis();
 
-  // ── Waiting animation ───────────────────────────────────────
-  if (!buzzPrinted && now - lastWaitingAnimation >= 300UL) {
-    lastWaitingAnimation = now;
-    activeWaitingDot = (activeWaitingDot + 1) % 3;
-    drawWaitingDots();
-  }
-
   // ── Forward queued heartbeats to server ─────────────────────
   while (!hbEmpty()) {
     Serial.println(hbQueue[hbTail].payload);
@@ -202,18 +141,7 @@ void loop() {
     char acceptedMsg[32];
     snprintf(acceptedMsg, sizeof(acceptedMsg), "ACCEPTED:%s", winnerMac);
     esp_now_send(broadcastMAC, (uint8_t *)acceptedMsg, strlen(acceptedMsg) + 1);
-
-    // Extract name from JSON and show on the OLED
-    String payload = String(buzzPayload);
-    int nameIdx = payload.indexOf("\"name\":\"");
-    if (nameIdx >= 0) {
-      int start = nameIdx + 8;
-      int end = payload.indexOf("\"", start);
-      String name = payload.substring(start, end);
-      lcdWinner(name.c_str());
-    }
   }
-
 
   // ── HUB battery / power report ────────────────────────────
   if (now - lastBatteryReport >= BATTERY_REPORT_MS) {
@@ -252,6 +180,23 @@ void loop() {
     if (digitalRead(RESET_BTN_PIN) == LOW) {
       sendReset();
       delay(500);
+    }
+  }
+
+  // Each sound switch connects its GPIO to the shared ground terminal. Emit
+  // once on the debounced press edge; holding a button does not repeat it.
+  for (uint8_t i = 0; i < SOUND_BUTTON_COUNT; i++) {
+    bool reading = digitalRead(SOUND_BUTTON_PINS[i]);
+    if (reading != soundButtonReadings[i]) {
+      soundButtonReadings[i] = reading;
+      soundButtonChangedAt[i] = now;
+    }
+    if (now - soundButtonChangedAt[i] >= BUTTON_DEBOUNCE_MS &&
+        reading != soundButtonStates[i]) {
+      soundButtonStates[i] = reading;
+      if (reading == LOW) {
+        Serial.printf("{\"event\":\"sound_button\",\"button\":%u}\n", i + 1);
+      }
     }
   }
 

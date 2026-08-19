@@ -2,8 +2,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   getResetSoundType,
+  getSoundButtonType,
   getSoundType,
   setResetSoundType,
+  setSoundButtonType,
   setSoundType,
   type SoundType,
 } from "./buzz-sound";
@@ -46,5 +48,19 @@ describe("buzz-sound preferences", () => {
   it("persists reset sound selection", () => {
     setResetSoundType("none");
     expect(getResetSoundType()).toBe("none");
+  });
+
+  it("provides a different default for each physical sound button", () => {
+    expect([1, 2, 3, 4].map(getSoundButtonType)).toEqual([
+      "wrong-answer-buzzer",
+      "sharp-wrong-answer-buzzer",
+      "long-error-beep",
+      "metallic-nail-drop-ding",
+    ]);
+  });
+
+  it("persists physical sound button selections", () => {
+    setSoundButtonType(3, "wrong-answer-buzzer");
+    expect(getSoundButtonType(3)).toBe("wrong-answer-buzzer");
   });
 });

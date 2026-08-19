@@ -10,6 +10,13 @@ const STORAGE_KEY = "buzzSoundType";
 const RESET_STORAGE_KEY = "resetSoundType";
 const DEFAULT_SOUND = "wrong-answer-buzzer";
 const DEFAULT_RESET_SOUND = "four-note-phone-ringtone";
+const SOUND_BUTTON_STORAGE_PREFIX = "soundButtonType";
+const DEFAULT_SOUND_BUTTONS: readonly SoundType[] = [
+  "wrong-answer-buzzer",
+  "sharp-wrong-answer-buzzer",
+  "long-error-beep",
+  "metallic-nail-drop-ding",
+];
 const LEGACY_SOUNDS = new Set(["buzzer", "game-show", "ding", "beep"]);
 
 let audioContext: AudioContext | null = null;
@@ -57,6 +64,22 @@ export function setResetSoundType(type: SoundType) {
     return;
   }
   void loadResetSoundCatalog().then(() => loadBuzzSound(type));
+}
+
+export function getSoundButtonType(button: number): SoundType {
+  const fallback = DEFAULT_SOUND_BUTTONS[button - 1] ?? DEFAULT_SOUND;
+  if (typeof window === "undefined") return fallback;
+  return localStorage.getItem(`${SOUND_BUTTON_STORAGE_PREFIX}${button}`) || fallback;
+}
+
+export function setSoundButtonType(button: number, type: SoundType) {
+  if (button < 1 || button > DEFAULT_SOUND_BUTTONS.length) return;
+  localStorage.setItem(`${SOUND_BUTTON_STORAGE_PREFIX}${button}`, type);
+  if (type !== "none") void loadBuzzSound(type);
+}
+
+export function playSoundButton(button: number) {
+  playBuzzSound(getSoundButtonType(button));
 }
 
 export function loadBuzzSoundCatalog(): Promise<BuzzSoundDefinition[]> {

@@ -163,6 +163,15 @@ function connectSerial() {
       return;
     }
 
+    // Physical sound buttons do not affect the current winner.
+    if (data.event === "sound_button") {
+      const button = Number(data.button);
+      if (Number.isInteger(button) && button >= 1 && button <= 4) {
+        broadcast({ event: "sound_button", button });
+      }
+      return;
+    }
+
     // Always use user-set name if available, otherwise default to "Pod N".
     // Ignore the pod's self-reported name (may be stale NVS data from old firmware).
     data.name = s.playerNames[String(data.id)] ?? `Pod ${data.id}`;

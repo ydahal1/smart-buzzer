@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import {
   playBuzzSound,
   playResetSound,
+  playSoundButton,
   preloadBuzzSounds,
 } from "@/lib/buzz-sound";
 
@@ -73,6 +74,13 @@ export function useSmartBuzzer(): SmartBuzzerHook {
           setWinner(null);
           playResetSound();
           break;
+        case "sound_button": {
+          const button = Number(data.button);
+          if (Number.isInteger(button) && button >= 1 && button <= 4) {
+            playSoundButton(button);
+          }
+          break;
+        }
         case "heartbeat":
           updatePod(data.id as string | number, {
             ...(data.name ? { name: data.name as string } : {}),
