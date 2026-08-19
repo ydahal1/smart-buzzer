@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Drawer, Radio, Space, Button, Typography, Divider, Select } from "antd";
+import { Button, Collapse, Drawer, Radio, Select, Space } from "antd";
 import { SoundOutlined } from "@ant-design/icons";
 import {
   getSoundType,
@@ -16,8 +16,6 @@ import {
   type BuzzSoundDefinition,
   type SoundType,
 } from "@/lib/buzz-sound";
-
-const { Title } = Typography;
 
 export default function SoundSettings() {
   const [open, setOpen] = useState(false);
@@ -88,114 +86,123 @@ export default function SoundSettings() {
       <Drawer
         title="Settings"
         placement="right"
-        size="default"
+        size={360}
         onClose={() => setOpen(false)}
         open={open}
+        styles={{ body: { padding: 12 } }}
       >
-        <Title level={5} style={{ marginBottom: 4 }}>
-          Buzz Sound
-        </Title>
-        <Divider style={{ marginTop: 8, marginBottom: 16 }} />
-        <Radio.Group
-          value={current}
-          onChange={(e) => handleChange(e.target.value as SoundType)}
-        >
-          <Space orientation="vertical" style={{ width: "100%" }}>
-            {[...sounds, { id: "none", label: "Silent", file: "" }].map((opt) => (
-              <div
-                key={opt.id}
-                className="group"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                }}
-              >
-                <Radio value={opt.id}>{opt.label}</Radio>
-                {opt.id !== "none" && (
-                  <Button
-                    size="small"
-                    type="text"
-                    icon={<SoundOutlined />}
-                    onClick={() => playBuzzSound(opt.id)}
-                    style={{ opacity: 0, transition: "opacity 0.15s" }}
-                    className="preview-btn"
-                  />
-                )}
-              </div>
-            ))}
-          </Space>
-        </Radio.Group>
-
-        <Title level={5} style={{ marginTop: 28, marginBottom: 4 }}>
-          Hub Sound Buttons
-        </Title>
-        <Divider style={{ marginTop: 8, marginBottom: 16 }} />
-        <Space orientation="vertical" style={{ width: "100%" }} size="middle">
-          {buttonSounds.map((selected, index) => {
-            const button = index + 1;
-            return (
-              <div key={button} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <strong style={{ width: 24 }}>S{button}</strong>
-                <Select
-                  aria-label={`Sound button S${button}`}
-                  value={selected}
-                  style={{ flex: 1 }}
-                  options={[
-                    ...sounds.map((sound) => ({ value: sound.id, label: sound.label })),
-                    { value: "none", label: "Silent" },
-                  ]}
-                  onChange={(value: SoundType) => handleButtonSoundChange(button, value)}
-                />
-                {selected !== "none" && (
-                  <Button
-                    aria-label={`Preview sound button S${button}`}
-                    icon={<SoundOutlined />}
-                    onClick={() => playBuzzSound(selected)}
-                  />
-                )}
-              </div>
-            );
-          })}
-        </Space>
-
-        <Title level={5} style={{ marginTop: 28, marginBottom: 4 }}>
-          Reset Sound
-        </Title>
-        <Divider style={{ marginTop: 8, marginBottom: 16 }} />
-        <Radio.Group
-          value={currentReset}
-          onChange={(e) => handleResetChange(e.target.value as SoundType)}
-        >
-          <Space orientation="vertical" style={{ width: "100%" }}>
-            {[
-              ...resetSounds,
-              { id: "none", label: "Silent", file: "" },
-            ].map((opt) => (
-              <div
-                key={opt.id}
-                className="group"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                }}
-              >
-                <Radio value={opt.id}>{opt.label}</Radio>
-                {opt.id !== "none" && (
-                  <Button
-                    size="small"
-                    type="text"
-                    icon={<SoundOutlined />}
-                    onClick={() => playResetSound(opt.id)}
-                    style={{ opacity: 0, transition: "opacity 0.15s" }}
-                    className="preview-btn"
-                  />
-                )}
-              </div>
-            ))}
-          </Space>
-        </Radio.Group>
+        <Collapse
+          size="small"
+          defaultActiveKey={["buzz"]}
+          items={[
+            {
+              key: "buzz",
+              label: <strong>Buzz Sound</strong>,
+              children: (
+                <Radio.Group
+                  value={current}
+                  onChange={(e) => handleChange(e.target.value as SoundType)}
+                  style={{ width: "100%" }}
+                >
+                  <Space orientation="vertical" style={{ width: "100%" }} size={4}>
+                    {[...sounds, { id: "none", label: "Silent", file: "" }].map(
+                      (opt) => (
+                        <div
+                          key={opt.id}
+                          className="group flex items-center justify-between min-h-7"
+                        >
+                          <Radio value={opt.id}>{opt.label}</Radio>
+                          {opt.id !== "none" && (
+                            <Button
+                              size="small"
+                              type="text"
+                              icon={<SoundOutlined />}
+                              onClick={() => playBuzzSound(opt.id)}
+                              className="preview-btn opacity-0 transition-opacity"
+                            />
+                          )}
+                        </div>
+                      ),
+                    )}
+                  </Space>
+                </Radio.Group>
+              ),
+            },
+            {
+              key: "buttons",
+              label: <strong>Hub Sound Buttons</strong>,
+              children: (
+                <Space orientation="vertical" style={{ width: "100%" }} size={8}>
+                  {buttonSounds.map((selected, index) => {
+                    const button = index + 1;
+                    return (
+                      <div key={button} className="flex items-center gap-2">
+                        <strong className="w-6">S{button}</strong>
+                        <Select
+                          size="small"
+                          aria-label={`Sound button S${button}`}
+                          value={selected}
+                          style={{ flex: 1 }}
+                          options={[
+                            ...sounds.map((sound) => ({
+                              value: sound.id,
+                              label: sound.label,
+                            })),
+                            { value: "none", label: "Silent" },
+                          ]}
+                          onChange={(value: SoundType) =>
+                            handleButtonSoundChange(button, value)
+                          }
+                        />
+                        <Button
+                          size="small"
+                          aria-label={`Preview sound button S${button}`}
+                          icon={<SoundOutlined />}
+                          disabled={selected === "none"}
+                          onClick={() => playBuzzSound(selected)}
+                        />
+                      </div>
+                    );
+                  })}
+                </Space>
+              ),
+            },
+            {
+              key: "reset",
+              label: <strong>Reset Sound</strong>,
+              children: (
+                <Radio.Group
+                  value={currentReset}
+                  onChange={(e) => handleResetChange(e.target.value as SoundType)}
+                  style={{ width: "100%" }}
+                >
+                  <Space orientation="vertical" style={{ width: "100%" }} size={4}>
+                    {[
+                      ...resetSounds,
+                      { id: "none", label: "Silent", file: "" },
+                    ].map((opt) => (
+                      <div
+                        key={opt.id}
+                        className="group flex items-center justify-between min-h-7"
+                      >
+                        <Radio value={opt.id}>{opt.label}</Radio>
+                        {opt.id !== "none" && (
+                          <Button
+                            size="small"
+                            type="text"
+                            icon={<SoundOutlined />}
+                            onClick={() => playResetSound(opt.id)}
+                            className="preview-btn opacity-0 transition-opacity"
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </Space>
+                </Radio.Group>
+              ),
+            },
+          ]}
+        />
       </Drawer>
     </>
   );

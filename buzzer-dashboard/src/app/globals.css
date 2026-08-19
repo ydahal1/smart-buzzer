@@ -11,17 +11,16 @@
   }
 }
 
-@keyframes letterGlow {
+@keyframes dotLoading {
   0%,
+  60%,
   100% {
-    color: rgba(253, 224, 71, 0.7);
-    text-shadow: 0 0 0 rgba(251, 191, 36, 0);
-    transform: translateY(0);
+    opacity: 0.3;
+    transform: translateY(0) scale(0.85);
   }
-  50% {
-    color: rgba(255, 247, 205, 1);
-    text-shadow: 0 0 18px rgba(251, 191, 36, 0.9);
-    transform: translateY(-1px);
+  30% {
+    opacity: 1;
+    transform: translateY(-0.16em) scale(1);
   }
 }
 

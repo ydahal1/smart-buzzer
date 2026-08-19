@@ -1,18 +1,18 @@
 "use client";
 import type { PodState } from "@/hooks/useSmartBuzzer";
 
-const waitingText = "WAITING FOR BUZZ";
+const waitingText = "...";
 
 export default function WinnerDisplay({ winner }: { winner: PodState | null }) {
   if (!winner) {
     return (
       <div className="flex items-center justify-center select-none">
-        <div className="relative text-[clamp(1rem,2vw,2.1rem)] font-black tracking-[0.55em] text-amber-200/95 uppercase">
+        <div className="relative text-[clamp(5rem,10vw,10.5rem)] leading-none font-black tracking-normal text-amber-300">
           {waitingText.split("").map((char, index) => (
             <span
               key={`${char}-${index}`}
               style={{
-                animation: `letterGlow 1.6s ease-in-out ${index * 0.08}s infinite`,
+                animation: `dotLoading 1.2s ease-in-out ${index * 0.16}s infinite`,
                 display: "inline-block",
               }}
             >
