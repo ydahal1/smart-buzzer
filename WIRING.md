@@ -6,13 +6,13 @@ Always disconnect USB power before connecting or moving wires.
 
 ## Standard wire colors
 
-| Purpose | Color |
-|---|---|
-| 5V power | Red |
-| Ground | Black |
-| I2C SDA | Blue |
-| I2C SCL | Yellow |
-| Button or lever signal | Green |
+| Purpose                 | Color  |
+| ----------------------- | ------ |
+| 5V power                | Red    |
+| Ground                  | Black  |
+| I2C SDA                 | Blue   |
+| I2C SCL                 | Yellow |
+| Button or lever signal  | Green  |
 | POD button LED positive | Orange |
 
 Use the same colors on every HUB and POD to make assembly and troubleshooting easier.
@@ -33,12 +33,12 @@ This means the realistic 5-wire minimum is only a subset of the full hub, such a
 
 ### Small SSD1306 I2C OLED
 
-| OLED terminal | ESP32 POD pin | Wire color |
-|---|---|---|
-| `VCC` | `3V3` (3.3V) | Red |
-| `GND` | `GND` | Black |
-| `SDA` | `D21` / GPIO 21 | Blue |
-| `SCL` | `D22` / GPIO 22 | Yellow |
+| OLED terminal | ESP32 POD pin   | Wire color |
+| ------------- | --------------- | ---------- |
+| `VCC`         | `3V3` (3.3V)    | Red        |
+| `GND`         | `GND`           | Black      |
+| `SDA`         | `D21` / GPIO 21 | Blue       |
+| `SCL`         | `D22` / GPIO 22 | Yellow     |
 
 Power the small OLED from the ESP32's `3V3` pin.
 
@@ -49,12 +49,12 @@ The POD button has two independent pairs of terminals:
 1. Two switch terminals that close together when the button is pressed.
 2. Two LED terminals, normally marked `+` and `-`.
 
-| Button terminal | ESP32 POD pin | Wire color |
-|---|---|---|
-| Switch terminal 1 | `D4` / GPIO 4 | Green |
-| Switch terminal 2 | `GND` | Black |
-| LED `+` | `D5` / GPIO 5 | Orange |
-| LED `-` | `GND` | Black |
+| Button terminal   | ESP32 POD pin | Wire color |
+| ----------------- | ------------- | ---------- |
+| Switch terminal 1 | `D4` / GPIO 4 | Green      |
+| Switch terminal 2 | `GND`         | Black      |
+| LED `+`           | `D5` / GPIO 5 | Orange     |
+| LED `-`           | `GND`         | Black      |
 
 The two switch terminals have no polarity and can be swapped. Pressing the button connects `D4` to ground. The firmware uses the ESP32's internal pull-up resistor, so the switch does not need an external resistor.
 
@@ -66,10 +66,10 @@ Only connect the LED directly to `D5` if the button contains a suitable resistor
 
 ### Two-terminal reset lever
 
-| Lever terminal | ESP32 HUB pin | Wire color |
-|---|---|---|
-| Terminal 1 | `D15` / GPIO 15 | Green |
-| Terminal 2 | `GND` | Black |
+| Lever terminal | ESP32 HUB pin   | Wire color |
+| -------------- | --------------- | ---------- |
+| Terminal 1     | `D15` / GPIO 15 | Green      |
+| Terminal 2     | `GND`           | Black      |
 
 Pressing the lever closes the connection between `D15` and ground and resets the current buzzer round.
 
@@ -82,11 +82,11 @@ button to the same ground terminal block. Each remaining terminal needs its own
 GPIO so the HUB can identify which sound the mini PC should play.
 
 | Button | Signal terminal | Ground terminal | Suggested signal color |
-|---|---|---|---|
-| `S1` | `D25` / GPIO 25 | Shared `GND` | Yellow |
-| `S2` | `D26` / GPIO 26 | Shared `GND` | White |
-| `S3` | `D27` / GPIO 27 | Shared `GND` | Green |
-| `S4` | `D33` / GPIO 33 | Shared `GND` | Blue |
+| ------ | --------------- | --------------- | ---------------------- |
+| `S1`   | `D25` / GPIO 25 | Shared `GND`    | Yellow                 |
+| `S2`   | `D26` / GPIO 26 | Shared `GND`    | White                  |
+| `S3`   | `D27` / GPIO 27 | Shared `GND`    | Green                  |
+| `S4`   | `D33` / GPIO 33 | Shared `GND`    | Blue                   |
 
 No external resistors are required. The firmware enables the ESP32's internal
 pull-up resistor on every input and sends one serial event per button press.
