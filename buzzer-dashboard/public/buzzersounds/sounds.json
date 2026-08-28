@@ -18,5 +18,15 @@
     "id": "metallic-nail-drop-ding",
     "label": "Metallic Ding",
     "file": "/buzzersounds/metallic-nail-drop-ding.mp3"
+  },
+  {
+    "id": "crowd-booing",
+    "label": "Crowd Booing",
+    "file": "/buzzersounds/dragon-studio-crowd-booing-494319.mp3"
+  },
+  {
+    "id": "applause",
+    "label": "Applause",
+    "file": "/buzzersounds/vvqne-applause-383901.mp3"
   }
 ]
