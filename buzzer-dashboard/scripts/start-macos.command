@@ -94,7 +94,7 @@ else
   AUDIENCE_BOUNDS="$SCREEN_TWO"
 fi
 
-/usr/bin/osascript - "$BASE_URL/host" "$HOST_BOUNDS" "$BASE_URL/jumbotron" "$AUDIENCE_BOUNDS" <<'APPLESCRIPT'
+/usr/bin/osascript - "$BASE_URL/host" "$HOST_BOUNDS" <<'APPLESCRIPT'
 on csvToBounds(csvText)
   set AppleScript's text item delimiters to ","
   set parts to text items of csvText
@@ -105,26 +105,38 @@ end csvToBounds
 on run argv
   set hostURL to item 1 of argv
   set hostBounds to csvToBounds(item 2 of argv)
-  set audienceURL to item 3 of argv
-  set audienceBounds to csvToBounds(item 4 of argv)
 
   tell application "Google Chrome"
     activate
     set hostWindow to make new window
     set URL of active tab of hostWindow to hostURL
     set bounds of hostWindow to hostBounds
-
-    set audienceWindow to make new window
-    set URL of active tab of audienceWindow to audienceURL
-    set bounds of audienceWindow to audienceBounds
-
     delay 1
     set bounds of hostWindow to hostBounds
-    set bounds of audienceWindow to audienceBounds
     set index of hostWindow to 1
   end tell
 end run
 APPLESCRIPT
+
+IFS=',' read -r AUDIENCE_LEFT AUDIENCE_TOP AUDIENCE_RIGHT AUDIENCE_BOTTOM <<<"$AUDIENCE_BOUNDS"
+AUDIENCE_WIDTH=$(( AUDIENCE_RIGHT - AUDIENCE_LEFT ))
+AUDIENCE_HEIGHT=$(( AUDIENCE_BOTTOM - AUDIENCE_TOP ))
+CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME_PROFILE="$RUNTIME_DIR/audience-chrome-profile"
+
+if [[ -x "$CHROME_BIN" ]]; then
+  /usr/bin/nohup "$CHROME_BIN" \
+    --user-data-dir="$CHROME_PROFILE" \
+    --no-first-run \
+    --no-default-browser-check \
+    --disable-session-crashed-bubble \
+    --app="$BASE_URL/jumbotron" \
+    --window-position="$AUDIENCE_LEFT,$AUDIENCE_TOP" \
+    --window-size="$AUDIENCE_WIDTH,$AUDIENCE_HEIGHT" \
+    >>"$RUNTIME_DIR/chrome-audience.log" 2>&1 &
+else
+  /usr/bin/open "$BASE_URL/jumbotron"
+fi
 
 echo "Smart Buzzer is running at $BASE_URL"
 /bin/sleep 2
