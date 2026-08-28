@@ -28,6 +28,68 @@ body {
   font-family: inherit;
 }
 
+.touchscreen-keyboard-panel {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2000;
+  padding: 8px max(10px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  border-top: 1px solid #3a3f5a;
+  background: #111118;
+  box-shadow: 0 -8px 28px rgb(0 0 0 / 45%);
+  touch-action: manipulation;
+}
+
+.touchscreen-keyboard-panel .hg-theme-default {
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 0;
+  background: transparent;
+}
+
+.touchscreen-keyboard-panel .hg-row {
+  gap: 6px;
+}
+
+.touchscreen-keyboard-panel .hg-row:not(:last-child) {
+  margin-bottom: 6px;
+}
+
+.touchscreen-keyboard-panel .hg-button {
+  height: 42px;
+  min-width: 0;
+  border: 1px solid #3a3f5a;
+  border-bottom-color: #25283a;
+  border-radius: 8px;
+  background: #1e1e2e;
+  color: #f1f5f9;
+  font-size: 18px;
+  font-weight: 600;
+  box-shadow: 0 2px 0 #09090e;
+}
+
+.touchscreen-keyboard-panel .hg-button:active {
+  background: #343448;
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #09090e;
+}
+
+.touchscreen-keyboard-panel .touchscreen-keyboard-action {
+  background: #29293a;
+  color: #e2e8f0;
+  font-size: 15px;
+}
+
+.touchscreen-keyboard-panel .touchscreen-keyboard-done {
+  background: #fbbf24;
+  border-color: #f59e0b;
+  color: #111118;
+  font-size: 16px;
+  font-weight: 800;
+}
+
 /* Show preview button only on row hover */
 .group:hover .preview-btn {
   opacity: 1 !important;

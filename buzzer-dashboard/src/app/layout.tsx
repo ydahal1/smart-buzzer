@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import TouchscreenKeyboard from "@/components/TouchscreenKeyboard";
+import "react-simple-keyboard/build/css/index.css";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
@@ -16,7 +18,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={inter.className}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {children}
+        <TouchscreenKeyboard />
+      </body>
     </html>
   );
 }
