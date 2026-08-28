@@ -14,6 +14,33 @@ const TEXT_INPUT_TYPES = new Set([
   "url",
 ]);
 
+// Some kiosk touchscreens emit multiple compatibility events for one tap.
+// react-simple-keyboard can surface each of them as a keypress, so guard at the
+// module level as well as by event identity (multiple mounted instances share it).
+let lastAcceptedPress: { button: string; at: number } | null = null;
+const handledPressEvents = new WeakSet<Event>();
+
+export function isDuplicateKeyboardPress(
+  button: string,
+  event?: Event,
+  now = performance.now(),
+) {
+  if (event) {
+    if (handledPressEvents.has(event)) return true;
+    handledPressEvents.add(event);
+  }
+
+  if (
+    lastAcceptedPress?.button === button &&
+    now - lastAcceptedPress.at < 75
+  ) {
+    return true;
+  }
+
+  lastAcceptedPress = { button, at: now };
+  return false;
+}
+
 function isTextField(element: EventTarget | null): element is TextField {
   if (element instanceof HTMLTextAreaElement) {
     return !element.disabled && !element.readOnly;
@@ -34,6 +61,36 @@ function updateNativeValue(field: TextField, value: string) {
 
   setter?.call(field, value);
   field.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+export function applyKeyboardButton(
+  value: string,
+  button: string,
+  selectionStart: number,
+  selectionEnd: number,
+  maxLength: number,
+) {
+  let insertion = button;
+  let start = selectionStart;
+
+  if (button === "{bksp}") {
+    if (start === selectionEnd && start > 0) start -= 1;
+    insertion = "";
+  } else if (button === "{space}") {
+    insertion = " ";
+  } else if (button.startsWith("{") && button.endsWith("}")) {
+    return { value, caret: selectionEnd };
+  }
+
+  const available =
+    maxLength >= 0
+      ? Math.max(0, maxLength - (value.length - (selectionEnd - start)))
+      : insertion.length;
+  const acceptedInsertion = insertion.slice(0, available);
+  const nextValue =
+    value.slice(0, start) + acceptedInsertion + value.slice(selectionEnd);
+
+  return { value: nextValue, caret: start + acceptedInsertion.length };
 }
 
 export default function TouchscreenKeyboard() {
@@ -94,20 +151,9 @@ export default function TouchscreenKeyboard() {
     };
   }, [revealField]);
 
-  const handleChange = (value: string) => {
-    const field = activeFieldRef.current;
-    if (!field || !field.isConnected) return;
+  const handleKeyPress = (button: string, event?: MouseEvent) => {
+    if (isDuplicateKeyboardPress(button, event)) return;
 
-    const nextValue =
-      field.maxLength >= 0 ? value.slice(0, field.maxLength) : value;
-    updateNativeValue(field, nextValue);
-
-    window.requestAnimationFrame(() => {
-      if (field.isConnected) keyboardRef.current?.setInput(field.value);
-    });
-  };
-
-  const handleKeyPress = (button: string) => {
     if (button === "{shift}" || button === "{capslock}") {
       setLayoutName((current) => (current === "default" ? "shift" : "default"));
       return;
@@ -118,7 +164,25 @@ export default function TouchscreenKeyboard() {
       activeFieldRef.current = null;
       setVisible(false);
       setLayoutName("default");
+      return;
     }
+
+    const field = activeFieldRef.current;
+    if (!field || !field.isConnected) return;
+
+    const start = field.selectionStart ?? field.value.length;
+    const end = field.selectionEnd ?? start;
+    const result = applyKeyboardButton(
+      field.value,
+      button,
+      start,
+      end,
+      field.maxLength,
+    );
+
+    updateNativeValue(field, result.value);
+    keyboardRef.current?.setInput(result.value);
+    field.setSelectionRange(result.caret, result.caret);
   };
 
   if (!visible) return null;
@@ -128,7 +192,6 @@ export default function TouchscreenKeyboard() {
       ref={keyboardPanelRef}
       className="touchscreen-keyboard-panel"
       aria-label="Touchscreen keyboard"
-      onPointerDown={(event) => event.preventDefault()}
     >
       <Keyboard
         keyboardRef={(keyboard) => {
@@ -168,8 +231,9 @@ export default function TouchscreenKeyboard() {
           { class: "touchscreen-keyboard-done", buttons: "{enter}" },
         ]}
         preventMouseDownDefault
+        autoUseTouchEvents={false}
+        useMouseEvents
         disableButtonHold
-        onChange={handleChange}
         onKeyPress={handleKeyPress}
       />
     </div>
