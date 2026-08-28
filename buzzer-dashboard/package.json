@@ -15,6 +15,8 @@
     "desktop:install": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-windows-desktop-shortcut.ps1",
     "desktop:uninstall": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall-windows-desktop-shortcut.ps1",
     "desktop:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-windows.ps1",
+    "mac:start": "zsh scripts/start-macos.command",
+    "mac:stop": "zsh scripts/stop-macos.command",
     "pm2:start": "pm2 start ecosystem.config.cjs --env production",
     "pm2:restart": "pm2 restart smart-buzzer",
     "pm2:stop": "pm2 stop smart-buzzer",

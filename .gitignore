@@ -15,6 +15,7 @@
 
 # Runtime data
 buzzer-dashboard/pods.json
+buzzer-dashboard/.macos-runtime/
 esp-flasher/server/data/*.sqlite*
 
 # Local configuration and secrets
