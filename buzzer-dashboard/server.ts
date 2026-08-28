@@ -70,6 +70,25 @@ app.prepare().then(() => {
   wss.on("connection", (ws) => {
     ws.send(JSON.stringify({ event: "state", ...getState() }));
     ws.on("error", () => {});
+    ws.on("message", (raw) => {
+      let data: Record<string, unknown>;
+      try {
+        data = JSON.parse(raw.toString()) as Record<string, unknown>;
+      } catch {
+        return;
+      }
+
+      if (data.event !== "sound_led") return;
+      const button = Number(data.button);
+      const on = data.on;
+      if (!Number.isInteger(button) || button < 1 || button > 4 ||
+          typeof on !== "boolean") return;
+
+      const serial = getSerialPort();
+      if (serial?.isOpen) {
+        serial.write(`SOUND_LED:${button}:${on ? "ON" : "OFF"}\n`);
+      }
+    });
     // Trigger pod discovery so the new client sees pods right away
     const port = getSerialPort();
     if (port?.isOpen) port.write("SCAN\n");

@@ -41,6 +41,13 @@ export function useSmartBuzzer(): SmartBuzzerHook {
   const [serialLabel, setSerialLabel] = useState("Hub not connected");
   const wsRef = useRef<WebSocket | null>(null);
 
+  const setSoundLed = useCallback((button: number, on: boolean) => {
+    const ws = wsRef.current;
+    if (ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ event: "sound_led", button, on }));
+    }
+  }, []);
+
   useEffect(() => {
     void preloadBuzzSounds();
   }, []);
@@ -77,7 +84,10 @@ export function useSmartBuzzer(): SmartBuzzerHook {
         case "sound_button": {
           const button = Number(data.button);
           if (Number.isInteger(button) && button >= 1 && button <= 4) {
-            playSoundButton(button);
+            playSoundButton(button, {
+              onStart: () => setSoundLed(button, true),
+              onEnd: () => setSoundLed(button, false),
+            });
           }
           break;
         }
@@ -152,7 +162,7 @@ export function useSmartBuzzer(): SmartBuzzerHook {
           }
       }
     },
-    [updatePod],
+    [setSoundLed, updatePod],
   );
 
   useEffect(() => {

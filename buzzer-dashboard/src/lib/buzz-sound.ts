@@ -29,6 +29,12 @@ const activeResetSources = new Set<AudioBufferSourceNode>();
 const soundFiles = new Map<string, string>();
 const soundBuffers = new Map<string, AudioBuffer>();
 const loadingBuffers = new Map<string, Promise<AudioBuffer | null>>();
+const activeSoundButtonCounts = new Map<number, number>();
+
+export interface SoundPlaybackEvents {
+  onStart?: () => void;
+  onEnd?: () => void;
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -78,8 +84,26 @@ export function setSoundButtonType(button: number, type: SoundType) {
   if (type !== "none") void loadBuzzSound(type);
 }
 
-export function playSoundButton(button: number) {
-  playBuzzSound(getSoundButtonType(button));
+export function playSoundButton(
+  button: number,
+  events: SoundPlaybackEvents = {},
+) {
+  playBuzzSound(getSoundButtonType(button), {
+    onStart: () => {
+      const count = activeSoundButtonCounts.get(button) ?? 0;
+      activeSoundButtonCounts.set(button, count + 1);
+      if (count === 0) events.onStart?.();
+    },
+    onEnd: () => {
+      const count = Math.max(0, (activeSoundButtonCounts.get(button) ?? 1) - 1);
+      if (count === 0) {
+        activeSoundButtonCounts.delete(button);
+        events.onEnd?.();
+      } else {
+        activeSoundButtonCounts.set(button, count);
+      }
+    },
+  });
 }
 
 export function loadBuzzSoundCatalog(): Promise<BuzzSoundDefinition[]> {
@@ -165,7 +189,10 @@ export async function setBuzzSoundEnabled(enabled: boolean): Promise<boolean> {
   return buzzSoundEnabled;
 }
 
-export function playBuzzSound(type?: SoundType) {
+export function playBuzzSound(
+  type?: SoundType,
+  events: SoundPlaybackEvents = {},
+) {
   if (!buzzSoundEnabled) return;
   const selected = type ?? getSoundType();
   if (selected === "none") return;
@@ -176,7 +203,9 @@ export function playBuzzSound(type?: SoundType) {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(ctx.destination);
+    source.addEventListener("ended", () => events.onEnd?.(), { once: true });
     source.start();
+    events.onStart?.();
   });
 }
 

@@ -5,7 +5,9 @@
 #define RESET_BTN_PIN 15   // External reset button: wire between GPIO 15 and GND
 #define SOUND_BUTTON_COUNT 4
 const uint8_t SOUND_BUTTON_PINS[SOUND_BUTTON_COUNT] = {25, 26, 27, 33};
+const uint8_t SOUND_LED_PINS[SOUND_BUTTON_COUNT] = {21, 22, 23, 32};
 const unsigned long BUTTON_DEBOUNCE_MS = 40UL;
+const unsigned long SOUND_LED_FAILSAFE_MS = 15000UL;
 
 // ── Battery / power config ────────────────────────────────────
 // The HUB is normally USB-powered (needed for serial).
@@ -41,6 +43,15 @@ unsigned long lastBatteryReport = 0;
 bool soundButtonReadings[SOUND_BUTTON_COUNT] = {HIGH, HIGH, HIGH, HIGH};
 bool soundButtonStates[SOUND_BUTTON_COUNT] = {HIGH, HIGH, HIGH, HIGH};
 unsigned long soundButtonChangedAt[SOUND_BUTTON_COUNT] = {0, 0, 0, 0};
+unsigned long soundLedTurnedOnAt[SOUND_BUTTON_COUNT] = {0, 0, 0, 0};
+bool soundLedStates[SOUND_BUTTON_COUNT] = {false, false, false, false};
+
+void setSoundLed(uint8_t index, bool on, unsigned long now) {
+  if (index >= SOUND_BUTTON_COUNT) return;
+  soundLedStates[index] = on;
+  soundLedTurnedOnAt[index] = on ? now : 0;
+  digitalWrite(SOUND_LED_PINS[index], on ? HIGH : LOW);
+}
 
 // ── Battery helpers ───────────────────────────────────────────
 int getHubBatteryPct() {
@@ -102,6 +113,8 @@ void setup() {
   pinMode(RESET_BTN_PIN, INPUT_PULLUP);
   for (uint8_t i = 0; i < SOUND_BUTTON_COUNT; i++) {
     pinMode(SOUND_BUTTON_PINS[i], INPUT_PULLUP);
+    pinMode(SOUND_LED_PINS[i], OUTPUT);
+    digitalWrite(SOUND_LED_PINS[i], LOW);
   }
 
   WiFi.mode(WIFI_STA);
@@ -167,6 +180,17 @@ void loop() {
       // Broadcast REPORT to all pods — they respond with a heartbeat immediately
       const char *scanMsg = "REPORT";
       esp_now_send(broadcastMAC, (uint8_t *)scanMsg, strlen(scanMsg) + 1);
+    } else if (cmd.startsWith("SOUND_LED:")) {
+      int firstSeparator = cmd.indexOf(':');
+      int secondSeparator = cmd.indexOf(':', firstSeparator + 1);
+      if (secondSeparator > firstSeparator) {
+        int button = cmd.substring(firstSeparator + 1, secondSeparator).toInt();
+        String state = cmd.substring(secondSeparator + 1);
+        if (button >= 1 && button <= SOUND_BUTTON_COUNT &&
+            (state == "ON" || state == "OFF")) {
+          setSoundLed(button - 1, state == "ON", now);
+        }
+      }
     } else if (cmd.startsWith("NAME:")) {
       char msg[80];
       cmd.toCharArray(msg, sizeof(msg));
@@ -197,6 +221,12 @@ void loop() {
       if (reading == LOW) {
         Serial.printf("{\"event\":\"sound_button\",\"button\":%u}\n", i + 1);
       }
+    }
+
+    // Never leave an LED stuck on if the dashboard or serial link disconnects.
+    if (soundLedStates[i] &&
+        now - soundLedTurnedOnAt[i] >= SOUND_LED_FAILSAFE_MS) {
+      setSoundLed(i, false, now);
     }
   }
 
